@@ -11,4 +11,11 @@
 
 using namespace ::Ne::Kernel;
 
+/// @brief In x64, placed alongside the program's TIB. Equivalent register in ARM64.
+struct PACKED NE_KERNEL_RUNTIME_HEADER {
+  SInt32 fMagic;
+  SInt32 fCrc32;
+  SInt16 fCanary;
+};
+
 // EOF

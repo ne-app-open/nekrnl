@@ -9,7 +9,9 @@
 #include <NeKit/Config.h>
 
 namespace Ne::Kernel {
-UInt32 ke_calculate_crc32(const VoidPtr crc, Int32 len);
+NE_API UInt32 ke_calculate_crc32(const VoidPtr crc, Int32 len);
 }  // namespace Ne::Kernel
 
 #endif  // !NEKIT_CRC32_H
+
+// EOF

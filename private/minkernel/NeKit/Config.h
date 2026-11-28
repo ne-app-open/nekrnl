@@ -11,6 +11,11 @@
 #define NEKIT_VERSION "0.0.4"
 #define NEKIT_VERSION_BCD 0x0004
 
+#ifndef NE_API
+/// @TODO: When linking HAL.dll, define this
+#define NE_API
+#endif
+
 #if __cplusplus < 202002L
 #error !!! Ne.app NeKernel compiles with C++20 as of December 4, 2025 !!!
 #endif

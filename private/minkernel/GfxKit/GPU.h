@@ -40,3 +40,5 @@ class GPUDeviceInterface NE_DEVICE<VoidPtr> {
 }  // namespace Ne::Kernel
 
 #endif
+
+// EOF

@@ -38,15 +38,18 @@ ATTRIBUTE(unused) BOOL kShutdownScheduled = NO;
 ///////////////////////////////////////////////////////////////////////////////////////////
 
 IMPORT_C Void __ne_register_drv_host(Void) {
-  if (kDrvHostPid == 0) kDrvHostPid = UserProcessScheduler::The().TheCurrentProcess().ProcessId;
+  if (kDrvHostPid == 0) 
+    kDrvHostPid = UserProcessScheduler::The().TheCurrentProcess().ProcessId;
 }
 
 IMPORT_C Void __ne_register_base_host(Void) {
-  if (kBaseHostPid == 0) kBaseHostPid = UserProcessScheduler::The().TheCurrentProcess().ProcessId;
+  if (kBaseHostPid == 0) 
+    kBaseHostPid = UserProcessScheduler::The().TheCurrentProcess().ProcessId;
 }
 
 IMPORT_C Void __ne_register_rpc_service(Void) {
-  if (kRPCHostPid == 0) kRPCHostPid = UserProcessScheduler::The().TheCurrentProcess().ProcessId;
+  if (kRPCHostPid == 0) 
+    kRPCHostPid = UserProcessScheduler::The().TheCurrentProcess().ProcessId;
 }
 
 IMPORT_C Void __ne_attach_drv_host(Void) {
@@ -80,3 +83,5 @@ IMPORT_C Void _rtl_debug_break(Void) {
   auto& process = UserProcessScheduler::The().TheCurrentProcess();
   process.Crash();
 }
+
+// EOF
