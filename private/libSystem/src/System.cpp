@@ -21,6 +21,7 @@ IMPORT_C Char* StrFmt(const Char* fmt, ...) {
 
 // memmove-style copy
 IMPORT_C VoidPtr MmCopyMemory(_Input VoidPtr dest, _Input VoidPtr src, _Input UInt64 len) {
+  if (dest == src) return dest;
   // handles overlap, prefers 64-bit word copies when aligned
   if (!len || !dest || !src) return nullptr;
 
@@ -86,6 +87,7 @@ IMPORT_C VoidPtr MmCopyMemory(_Input VoidPtr dest, _Input VoidPtr src, _Input UI
 IMPORT_C SInt64 MmStrLen(const Char* in) {
   // strlen via pointer walk
   if (!in) return -kErrorInvalidData;
+  if (!*in) return 0;
 
   const Char* p = in;
   while (*p) ++p;
