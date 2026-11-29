@@ -26,11 +26,21 @@
 
 STATIC Char kPowerProfileStr[kNameLen] = {"invalid"};
 
-EXTERN_C Void hal_stop_runtime(Void) { CANT_REACH(); }
+EXTERN_C Void hal_stop_runtime(Void) {
+  CANT_REACH();
+}
 
-EXTERN_C const Char* hali_acpi_power_profile(Void) { return kPowerProfileStr; }
+EXTERN_C const Char* hali_acpi_power_profile(Void) {
+  return kPowerProfileStr;
+}
 
-Void ::Ne::Kernel::ke_runtime_check(BOOL expr, const Char*, const Char*) {
+#ifdef __NE_ED__
+/// cppcheck has some parsing issues here, workaround
+Void Ne::Kernel::ke_runtime_check(BOOL expr, const Char*, const Char*) 
+#else
+Void ::Ne::Kernel::ke_runtime_check(BOOL expr, const Char*, const Char*) 
+#endif
+{
   if (!expr) {
     hal_stop_runtime();
   }

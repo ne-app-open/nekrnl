@@ -10,8 +10,8 @@
 namespace Ne::Kernel {
 
 Size urt_string_len(const Utf8Char* str) {
-  if (!str) return 0;
-  if (!*str) return 0;
+  if (!str) return {};
+  if (!*str) return {};
 
   SizeT len{0};
 
@@ -24,7 +24,7 @@ Void urt_set_memory(const voidPtr src, UInt32 dst, Size len) {
   if (!src) return;
 
   Utf8Char* srcChr = reinterpret_cast<Utf8Char*>(src);
-  Size      index  = 0;
+  Size      index  = {};
 
   while (index < len) {
     srcChr[index] = dst;
@@ -33,11 +33,11 @@ Void urt_set_memory(const voidPtr src, UInt32 dst, Size len) {
 }
 
 Int32 urt_string_cmp(const Utf8Char* src, const Utf8Char* cmp, Size size) {
-  if (!src) return 0;
+  if (!src) return {};
 
-  Int32 counter = 0;
+  Int32 counter = {};
 
-  for (Size index = 0; index < size; ++index) {
+  for (Size index = {}; index < size; ++index) {
     if (src[index] != cmp[index]) ++counter;
   }
 
@@ -47,12 +47,12 @@ Int32 urt_string_cmp(const Utf8Char* src, const Utf8Char* cmp, Size size) {
 Int32 urt_copy_memory(const VoidPtr src, VoidPtr dst, Size len) {
   if (!src) return -1;
   if (!dst) return -1;
-  if (!len) return 0;
+  if (!len) return {};
 
   Utf8Char* srcChr  = reinterpret_cast<Utf8Char*>(src);
   Utf8Char* dstChar = reinterpret_cast<Utf8Char*>(dst);
 
-  Size index = 0;
+  Size index = {};
 
   while (index < len) {
     dstChar[index] = srcChr[index];
@@ -63,3 +63,5 @@ Int32 urt_copy_memory(const VoidPtr src, VoidPtr dst, Size len) {
 }
 
 }  // namespace Ne::Kernel
+
+// EOF

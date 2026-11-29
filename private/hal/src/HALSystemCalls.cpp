@@ -30,7 +30,7 @@ EXTERN_C SInt32 hali_install_entry(HAL::hal_proc_type proc, const UInt64 level, 
     kLocked.clear(std::memory_order_release);
     return kNeInvalidEntry;
   }
-  
+
   if (kRegisteredSystemCalls[i].fActive) {
     kLocked.clear(std::memory_order_release);
     return kNeInvalidEntry;
@@ -43,7 +43,7 @@ EXTERN_C SInt32 hali_install_entry(HAL::hal_proc_type proc, const UInt64 level, 
 
   kLocked.clear(std::memory_order_release);
 
-  return (SInt32)i;
+  return (SInt32) i;
 }
 
 /// @brief Remove an entry from the HAL system calls table.
