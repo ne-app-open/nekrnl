@@ -9,13 +9,23 @@
 #include <SystemKit/Macros.h>
 
 /// @brief TTY device path.
+#ifndef kPrintDevicePath
 #define kPrintDevicePath "/devices/tty{}{}"
+#endif
 
 /// @brief Secure TTY device path.
+#ifndef kSecurePrintDevicePath
 #define kSecurePrintDevicePath "/devices/stty{}{}"
+#endif
 
 /// @brief Laser-disc path (Blu-ray, DVD, CD, etc.)
+#ifndef kCDDevicePath
 #define kCDDevicePath "/devices/dvd{}{}"
+#endif
+
+#ifndef UserIsAdult
+#define UserIsAdult UserIsOfAdultAge
+#endif
 
 // ------------------------------------------------------------------------------------------ //
 /// @brief Types API.
@@ -27,6 +37,10 @@ struct REF_TYPE _FINAL {
   UInt64  __hash;  /// @brief Hash of the syscall
   VoidPtr __self;  /// @brief Syscall self value.
 };
+
+// ------------------------------------------------------------------------------------------ //
+/// @brief References alias.
+// ------------------------------------------------------------------------------------------ //
 
 typedef REF_TYPE* Ref;
 
@@ -422,12 +436,6 @@ IMPORT_C SInt32 SemClose(_Input SemaphoreRef sem);
 // @brief User AgeAuth API.
 // ------------------------------------------------------------------------------------------ //
 
-#ifndef UserIsAdult
-#define UserIsAdult UserIsOfAdultAge
-#endif
-
-IMPORT_C Bool UserIsOfAdultAge(_Input SInt32 uid);
-
 enum {
     kAccountInvalid,
     kAccountChild = 0x67,
@@ -435,6 +443,8 @@ enum {
     kAccountAdult,
     kAccountTypeAgeCount = 3,
 };
+
+IMPORT_C Bool UserIsOfAdultAge(_Input SInt32 uid);
 
 IMPORT_C SInt32 UserGetAccountAgeType(_Input SInt32 uid);
 

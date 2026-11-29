@@ -54,3 +54,5 @@ class FBDeviceInterface NE_DEVICE<FBDevicePacket*> {
 }  // namespace Ne::Kernel
 
 #endif
+
+// EOF
