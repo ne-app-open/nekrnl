@@ -47,3 +47,5 @@ constexpr R* sys_constexpr_cast(T* ptr) {
 }  // namespace System::Verify
 
 #endif
+
+// EOF
