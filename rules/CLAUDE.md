@@ -10,6 +10,7 @@
 
 ## Code Style & Quality
 
+- Always write production-ready code; never leave stubs, placeholders, or TODOs in place of a real implementation.
 - Always prioritize readable code over brevity.
 - Always match existing code patterns and conventions.
 - Never add comments that restate what code does; only explain non-obvious intent.
