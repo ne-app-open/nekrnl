@@ -24,8 +24,8 @@ class OwnPtr final {
   OwnPtr() : fCls(nullptr) {}
   ~OwnPtr() { this->Reset(); }
 
-  OwnPtr& operator=(const OwnPtr&) = default;
-  OwnPtr(const OwnPtr&)            = default;
+  NE_COPY_DEFAULT(OwnPtr)
+  NE_MOVE_DEFAULT(OwnPtr)
 
  public:
   template <typename... Args>

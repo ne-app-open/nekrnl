@@ -28,6 +28,7 @@ class Pair final {
   ~Pair()         = default;
 
   NE_COPY_DEFAULT(Pair)
+  NE_MOVE_DEFAULT(Pair)
 
   T1& First() { return fFirst; }
   T2& Second() { return fSecond; }
