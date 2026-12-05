@@ -51,7 +51,8 @@ class HardwareThread final {
   ~HardwareThread();
 
  public:
-  NE_COPY_DEFAULT(HardwareThread)
+  NE_COPY_DELETE(HardwareThread)
+  NE_MOVE_DEFAULT(HardwareThread)
 
  public:
   explicit operator bool();
