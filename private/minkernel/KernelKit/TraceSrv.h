@@ -53,8 +53,8 @@ namespace TraceSrv {
     Char  fMessage[kDebugCmdLen];
   };
 
-}  // namespace TraceSrv
+} // namespace TraceSrv
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // !KERNELKIT_TRACESRV_H
+#endif // !KERNELKIT_TRACESRV_H

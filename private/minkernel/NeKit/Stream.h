@@ -12,9 +12,8 @@
 
 namespace Ne::Kernel {
 
-template <typename StreamTrait, typename Kind>
-class Stream final {
- public:
+template <typename StreamTrait, typename Kind> class Stream final {
+public:
   explicit Stream(Ref<Stream> ref) : fStream(ref) {}
   ~Stream() = default;
 
@@ -37,17 +36,15 @@ class Stream final {
 
   Ref<Kind>& AsType() { return fKind; }
 
- private:
+private:
   Ref<StreamTrait> fStream;
   Ref<Kind>        fKind;
 };
 
-template <class ST, class Kind>
-using UnbufferedStream = Stream<ST, Kind>;
+template <class ST, class Kind> using UnbufferedStream = Stream<ST, Kind>;
 
-template <class BST, class BKind>
-using BufferedStream = Stream<BST, BKind>;
+template <class BST, class BKind> using BufferedStream = Stream<BST, BKind>;
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

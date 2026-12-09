@@ -31,43 +31,43 @@ namespace Ne::Kernel {
 /// \brief PE32+ loader class.
 ///
 class PE32Loader NE_EXEC_LOADER {
- private:
+private:
   explicit PE32Loader() = delete;
 
- public:
+public:
   explicit PE32Loader(const VoidPtr blob, const SizeT len);
   explicit PE32Loader(const Char* path);
   ~PE32Loader() override;
 
- public:
+public:
   NE_COPY_DEFAULT(PE32Loader)
 
- public:
+public:
   const Char* Path() override;
   const Char* AsString() override;
   const Char* MIME() override;
 
- public:
+public:
   ErrorOr<VoidPtr> FindStart() override;
   ErrorOr<VoidPtr> FindSectionByName(const Char* name);
   ErrorOr<VoidPtr> FindSymbol(const Char* name, Int32 kind) override;
   ErrorOr<VoidPtr> GetBlob() override;
 
- public:
+public:
   BOOL IsLoaded();
 
- private:
+private:
   /// @brief Instantiate the image in memory, then map it. Idempotent.
   ErrorOr<VoidPtr> LoadImage();
 
- private:
+private:
 #ifdef __FSKIT_INCLUDES_NEFS__
   OwnPtr<FileStream<Char, NeFileSystemMgr>> fFile;
 #elif defined(__FSKIT_INCLUDES_OPENHEFS__)
   OwnPtr<FileStream<Char, HeFileSystemMgr>> fFile;
 #else
   OwnPtr<FileStream<Char>> fFile;
-#endif  // __FSKIT_INCLUDES_NEFS__
+#endif // __FSKIT_INCLUDES_NEFS__
 
   Ref<KString> fPath;
   ErrorOrAny   fCachedBlob{};
@@ -76,8 +76,17 @@ class PE32Loader NE_EXEC_LOADER {
   BOOL         fBad{};
 };
 
-enum { kPEPlatformInvalid, kPEPlatformAMD64 = 100, kPEPlatformARM64 };
-enum { kPETypeInvalid, kPETypeText = 100, kPETypeData, kPETypeBSS };
+enum {
+  kPEPlatformInvalid,
+  kPEPlatformAMD64 = 100,
+  kPEPlatformARM64
+};
+enum {
+  kPETypeInvalid,
+  kPETypeText = 100,
+  kPETypeData,
+  kPETypeBSS
+};
 
 using PE_SECTION_INFO = LDR_SECTION_HEADER;
 
@@ -89,6 +98,6 @@ ProcessID rtl_create_user_process(PE32Loader&                        exec,
 ProcessID rtl_kernel_user_process(PE32Loader&                        exec,
                                   const UserProcess::ExecutableKind& process_kind);
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

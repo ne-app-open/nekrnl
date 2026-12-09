@@ -33,26 +33,28 @@ typedef StackFrame* StackFramePtr;
 
 inline void rt_halt() {
   while (true) {
-    NoOp();  // no oop.
+    NoOp(); // no oop.
   }
 }
 
 inline void rt_cli() {
-  NoOp();  // no oop
+  NoOp(); // no oop
 }
-}  // namespace Ne::Kernel::HAL
+} // namespace Ne::Kernel::HAL
 
 EXTERN_C Ne::Kernel::Void int_handle_math(Ne::Kernel::UIntPtr sp);
 EXTERN_C Ne::Kernel::Void int_handle_pf(Ne::Kernel::UIntPtr sp);
 
 /// @brief Set TLB.
 Ne::Kernel::Bool hal_set_tlb(Ne::Kernel::UInt8 tlb, Ne::Kernel::UInt32 epn, Ne::Kernel::UInt64 rpn,
-                         Ne::Kernel::UInt8 perms, Ne::Kernel::UInt8 wimge, Ne::Kernel::UInt8 ts,
-                         Ne::Kernel::UInt8 esel, Ne::Kernel::UInt8 tsize, Ne::Kernel::UInt8 iprot);
+                             Ne::Kernel::UInt8 perms, Ne::Kernel::UInt8 wimge, Ne::Kernel::UInt8 ts,
+                             Ne::Kernel::UInt8 esel, Ne::Kernel::UInt8 tsize,
+                             Ne::Kernel::UInt8 iprot);
 
 /// @brief Write TLB.
-Ne::Kernel::Void hal_write_tlb(Ne::Kernel::UInt32 mas0, Ne::Kernel::UInt32 mas1, Ne::Kernel::UInt32 mas2,
-                           Ne::Kernel::UInt32 mas3, Ne::Kernel::UInt32 mas7);
+Ne::Kernel::Void hal_write_tlb(Ne::Kernel::UInt32 mas0, Ne::Kernel::UInt32 mas1,
+                               Ne::Kernel::UInt32 mas2, Ne::Kernel::UInt32 mas3,
+                               Ne::Kernel::UInt32 mas7);
 
 /// @brief Flush TLB.
 EXTERN_C Ne::Kernel::Void hal_flush_tlb();

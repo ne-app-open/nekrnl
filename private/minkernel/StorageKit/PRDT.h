@@ -34,6 +34,6 @@ void sk_construct_prdt(Ref<PRDT>& prd);
 
 EXTERN_C Int32 kPRDTTransferStatus;
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

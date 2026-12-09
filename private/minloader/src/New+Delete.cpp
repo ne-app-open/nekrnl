@@ -71,6 +71,6 @@ void operator delete[](void* buf, size_t size) noexcept {
   BS->FreePool(buf);
 }
 
-#endif  // __BOOTZ_STANDALONE__
+#endif // __BOOTZ_STANDALONE__
 
 // EOF

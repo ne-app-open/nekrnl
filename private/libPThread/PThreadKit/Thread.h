@@ -19,4 +19,4 @@ IMPORT_C PTHREAD_SAFE SInt32        pthread_detach(pthread_ref_t thread);
 IMPORT_C PTHREAD_SAFE pthread_ref_t pthread_self(void);
 IMPORT_C PTHREAD_SAFE SInt32        pthread_yield(void);
 
-#endif  // LIBPOSIX_POSIXKIT_THREAD_H
+#endif // LIBPOSIX_POSIXKIT_THREAD_H

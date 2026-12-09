@@ -14,12 +14,11 @@ namespace Ne::Kernel {
 
 struct HWChronoTraits;
 
-template <typename ChronoTraits = HWChronoTraits>
-class HWChrono;
+template <typename ChronoTraits = HWChronoTraits> class HWChrono;
 
 /// @brief BenchKit chrono logic for x64/ARM64.
 struct HWChronoTraits final {
- private:
+private:
   STATIC UInt64 TickImpl_(void) {
 #ifdef __NE_AMD64__
     UInt64 a = 0, d = 0;
@@ -42,15 +41,14 @@ struct HWChronoTraits final {
 };
 
 /// @brief hardware chronometer implementation using a trait to extract the data.
-template <typename ChronoTraits>
-class HWChrono BENCHKIT_INTERFACE {
- public:
+template <typename ChronoTraits> class HWChrono BENCHKIT_INTERFACE {
+public:
   HWChrono()                   = default;
   virtual ~HWChrono() override = default;
 
   NE_COPY_DEFAULT(HWChrono)
 
- public:
+public:
   Void Start() override { fStart = ChronoTraits::TickImpl_(); }
 
   Void Stop() override { fStop = ChronoTraits::TickImpl_(); }
@@ -62,11 +60,11 @@ class HWChrono BENCHKIT_INTERFACE {
 
   UInt64 GetElapsedTime() const override { return fStop - fStart; }
 
- private:
+private:
   UInt64 fStart{};
   UInt64 fStop{};
 };
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

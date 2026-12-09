@@ -18,48 +18,48 @@ class ITimer;
 inline constexpr Int16 kTimeUnit = 1000;
 
 class ITimer {
- public:
+public:
   /// @brief Default constructor
   explicit ITimer() = default;
   virtual ~ITimer() = default;
 
- public:
+public:
   NE_COPY_DEFAULT(ITimer)
 
- public:
+public:
   virtual BOOL Wait();
 };
 
 class SoftwareTimer final : public ITimer {
- public:
+public:
   explicit SoftwareTimer(UInt64 seconds);
   ~SoftwareTimer() override;
 
- public:
+public:
   NE_COPY_DEFAULT(SoftwareTimer)
 
- public:
+public:
   BOOL Wait() override;
 
- private:
+private:
   volatile UIntPtr* fDigitalTimer{nullptr};
-  UInt64    fWaitFor{0L};
+  UInt64            fWaitFor{0L};
 };
 
 class HardwareTimer final : public ITimer {
- public:
+public:
   explicit HardwareTimer(UInt64 seconds);
   ~HardwareTimer() override;
 
- public:
+public:
   NE_COPY_DEFAULT(HardwareTimer)
 
- public:
+public:
   BOOL Wait() override;
 
- private:
+private:
   volatile UInt8* fDigitalTimer{nullptr};
-  UInt64           fWaitFor{0};
+  UInt64          fWaitFor{0};
 };
 
 inline constexpr UInt64 rtl_microseconds(UInt64 time) {
@@ -72,6 +72,6 @@ inline constexpr UInt64 rtl_milliseconds(UInt64 time) {
   return time;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // !KERNELKIT_TIMER_H
+#endif // !KERNELKIT_TIMER_H

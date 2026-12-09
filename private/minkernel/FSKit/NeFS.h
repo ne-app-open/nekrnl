@@ -110,13 +110,13 @@ struct NEFS_FORK_STRUCT;
 struct NEFS_ROOT_PARTITION_BLOCK;
 
 enum {
-  kNeFSHardDrive         = 0xC0,  // Hard Drive
-  kNeFSSolidStateDrive   = 0xC1,  // Solid State Drive
-  kNeFSOpticalDrive      = 0x0C,  // Blu-Ray/DVD
-  kNeFSMassStorageDevice = 0xCC,  // USB
-  kNeFSScsiDrive         = 0xC4,  // SCSI Hard Drive
+  kNeFSHardDrive         = 0xC0, // Hard Drive
+  kNeFSSolidStateDrive   = 0xC1, // Solid State Drive
+  kNeFSOpticalDrive      = 0x0C, // Blu-Ray/DVD
+  kNeFSMassStorageDevice = 0xCC, // USB
+  kNeFSScsiDrive         = 0xC4, // SCSI Hard Drive
   kNeFSFlashDrive        = 0xC6,
-  kNeFSUnknown           = 0xFF,  // Unknown device.
+  kNeFSUnknown           = 0xFF, // Unknown device.
   kNeFSDriveCount        = 7,
 };
 
@@ -185,8 +185,8 @@ struct PACKED NEFS_FORK_STRUCT final {
   Ne::Kernel::Int32 ResourceKind;
   Ne::Kernel::Int32 ResourceFlags;
 
-  Ne::Kernel::Lba   DataOffset;  // 8 Where to look for this data?
-  Ne::Kernel::SizeT DataSize;    /// Data size according using sector count.
+  Ne::Kernel::Lba   DataOffset; // 8 Where to look for this data?
+  Ne::Kernel::SizeT DataSize;   /// Data size according using sector count.
 
   Ne::Kernel::Lba NextSibling;
   Ne::Kernel::Lba PreviousSibling;
@@ -233,7 +233,10 @@ enum {
 };
 
 /// \brief Resource fork kind.
-enum { kNeFSRsrcForkKind = 0, kNeFSDataForkKind = 1 };
+enum {
+  kNeFSRsrcForkKind = 0,
+  kNeFSDataForkKind = 1
+};
 
 ///
 /// \name NeFileSystemParser
@@ -241,16 +244,16 @@ enum { kNeFSRsrcForkKind = 0, kNeFSDataForkKind = 1 };
 /// forks...) Designed like the DOM, detects the filesystem automatically.
 ///
 class NeFileSystemParser final {
- public:
+public:
   explicit NeFileSystemParser() = default;
   ~NeFileSystemParser()         = default;
 
- public:
+public:
   NE_COPY_DELETE(NeFileSystemParser)
 
   NE_MOVE_DELETE(NeFileSystemParser)
 
- public:
+public:
   /// @brief Creates a new fork inside the NeFS  partition.
   /// @param catalog it's catalog
   /// @param theFork the fork itself.
@@ -298,7 +301,7 @@ class NeFileSystemParser final {
   _Output Bool Format(_Input _Output DriveTrait* drive, _Input const Int32 flags,
                       const Char* part_name);
 
- public:
+public:
   UInt32 mDriveIndex{kNeFSSubDriveA};
 };
 
@@ -308,7 +311,7 @@ class NeFileSystemParser final {
 ///
 
 class NeFileSystemHelper final {
- public:
+public:
   STATIC const Char* Root();
   STATIC const Char* UpDir();
   STATIC Char        Separator();
@@ -317,10 +320,10 @@ class NeFileSystemHelper final {
 
 /// @brief Journal class for NeFS.
 class NeFileSystemJournal final {
- private:
+private:
   NEFS_CATALOG_STRUCT* mNode{nullptr};
 
- public:
+public:
   explicit NeFileSystemJournal(const char* stamp = nullptr) {
     if (!stamp) {
       kout << "Invalid: Journal stamp, using default name.\r";
@@ -393,13 +396,13 @@ class NeFileSystemJournal final {
     return ret;
   }
 
- private:
+private:
   Char mStamp[kNeFSCatalogNameLen] = {"/etc/xml/journal" kNeFSJournalExt};
 };
 
 namespace NeFS {
   Boolean fs_init_nefs(Void);
-}  // namespace NeFS
-}  // namespace Ne::Kernel
+} // namespace NeFS
+} // namespace Ne::Kernel
 
 #endif

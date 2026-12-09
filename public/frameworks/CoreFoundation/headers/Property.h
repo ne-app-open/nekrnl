@@ -16,8 +16,7 @@ namespace CF {
 class CFString;
 class CFProperty;
 
-template <class Cls, SizeT N>
-class CFArray;
+template <class Cls, SizeT N> class CFArray;
 
 /// ================================================================================
 /// @brief handle to anything (number, ptr, string...)
@@ -29,11 +28,11 @@ using CFPropertyId = UIntPtr;
 /// @note /prop/foo or /prop/bar are properties.
 /// ================================================================================
 class CFProperty _FINAL CF_OBJECT {
- public:
+public:
   CFProperty(CFRef<CFGuid> guid, CFString& name, CFPropertyId value);
   ~CFProperty() override = default;
 
- public:
+public:
   CFProperty& operator=(const CFProperty&) = default;
   CFProperty(const CFProperty&)            = default;
 
@@ -41,14 +40,13 @@ class CFProperty _FINAL CF_OBJECT {
   CFPropertyId& GetValue();
   CFString&     GetKey();
 
- private:
+private:
   CFString*     fName{nullptr};
   CFPropertyId  fValue{0UL};
   CFRef<CFGuid> fGUID{};
 };
 
-template <SizeT N>
-using CFPropertyArray = CFArray<CFProperty, N>;
-}  // namespace CF
+template <SizeT N> using CFPropertyArray = CFArray<CFProperty, N>;
+} // namespace CF
 
 #endif

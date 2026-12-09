@@ -13,7 +13,7 @@ static SemaphoreRef      kSemaphore{nullptr};
 IMPORT_C UInt32 libmsg_close_library(Void) {
   if (kSemaphore) return kErrorInvalidData;
 
-  if (kFuncPtr) kFuncPtr   = nullptr;
+  if (kFuncPtr) kFuncPtr = nullptr;
   if (kFuncCnt) kFuncCnt = 0;
 
   return kErrorSuccess;
@@ -41,7 +41,7 @@ IMPORT_C Void libmsg_init_library(libmsg_func_type* funcs, SizeT cnt) {
   if (!funcs || !cnt) return;
   if (!kFuncPtr || !kFuncCnt) return;
 
-  kFuncPtr   = funcs;
+  kFuncPtr = funcs;
   kFuncCnt = cnt;
 
   MUST_PASS(kFuncPtr != nullptr);

@@ -5,8 +5,8 @@
 
 #pragma once
 
-#include <SystemKit/System.h>
 #include <DriverKit/DriverKit.h>
+#include <SystemKit/System.h>
 
 /// @brief NeAnt's DHCP System
 
@@ -16,7 +16,7 @@
 
 /// @brief Partition Header on the compact disc structure.
 struct DHCP_PRIV_PART_HDR _FINAL {
-  Char fPartName[kNeDhcpPartLen];
+  Char   fPartName[kNeDhcpPartLen];
   SInt16 fPartType;
   SInt16 fPartFlags;
   SInt32 fPartIPBeginAddr;

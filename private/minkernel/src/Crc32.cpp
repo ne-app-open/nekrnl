@@ -61,4 +61,4 @@ UInt32 ke_calculate_crc32(const VoidPtr inp, Int32 len) {
 
   return ~crc;
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

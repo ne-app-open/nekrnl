@@ -13,9 +13,10 @@ SInt32 main(SInt32 argc, Char* argv[]) {
   LIBSYS_UNUSED(argc);
   LIBSYS_UNUSED(argv);
 
-  PrintOut(nullptr,
-           "cc: A C++ compiler needs to be installed.\rcc: This program is present as a placeholder.");
-           
+  PrintOut(
+      nullptr,
+      "cc: A C++ compiler needs to be installed.\rcc: This program is present as a placeholder.");
+
   return EXIT_FAILURE;
 }
 

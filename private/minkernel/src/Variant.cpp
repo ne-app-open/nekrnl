@@ -8,20 +8,20 @@
 namespace Ne::Kernel {
 KString Variant::ToString() {
   switch (fKind) {
-    case VariantKind::kTOML:
-      return ("Class:{TOML}");
-    case VariantKind::kJson:
-      return ("Class:{Json}");
-    case VariantKind::kString:
-      return ("Class:{String}");
-    case VariantKind::kBlob:
-      return ("Memory:{Blob}");
-    case VariantKind::kNull:
-      return ("Memory:{Null}");
-    case VariantKind::kSwap:
-      return ("Memory:{Swap}");
-    default:
-      return ("Memory:{Unknown}");
+  case VariantKind::kTOML:
+    return ("Class:{TOML}");
+  case VariantKind::kJson:
+    return ("Class:{Json}");
+  case VariantKind::kString:
+    return ("Class:{String}");
+  case VariantKind::kBlob:
+    return ("Memory:{Blob}");
+  case VariantKind::kNull:
+    return ("Memory:{Null}");
+  case VariantKind::kSwap:
+    return ("Memory:{Swap}");
+  default:
+    return ("Memory:{Unknown}");
   }
 }
 
@@ -34,4 +34,4 @@ Variant::VariantKind& Variant::Kind() {
 RefAny Variant::Leak() {
   return {this->fPtr};
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

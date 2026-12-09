@@ -19,22 +19,22 @@ class NetworkDevice;
  * \brief Network device interface, establishes a connection to the NIC.
  */
 class NetworkDevice final NE_DEVICE<NetworkDeviceCommand> {
- public:
+public:
   NetworkDevice(void (*out)(IDevice<NetworkDeviceCommand>*, NetworkDeviceCommand),
                 void (*in)(IDevice<NetworkDeviceCommand>*, NetworkDeviceCommand),
                 void (*cleanup)(void) = nullptr);
 
   ~NetworkDevice() override;
 
- public:
+public:
   NetworkDevice& operator=(const NetworkDevice&) = default;
   NetworkDevice(const NetworkDevice&)            = default;
 
- public:
+public:
   const Char* Name() const override;
   Boolean     Name(const Char* newStr);
 
- private:
+private:
   Void (*fCleanup)(void);
 };
 
@@ -75,8 +75,8 @@ using DBGNetworkDevice = NetworkDevice;
 
 /// @brief LTE device.
 using LTENetworkDevice = NetworkDevice;
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #include "NetworkDevice.inl"
 
-#endif  // !__INC_NETWORK_DEVICE_H__
+#endif // !__INC_NETWORK_DEVICE_H__

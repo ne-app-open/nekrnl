@@ -4,10 +4,10 @@
 // Official repository: https://github.com/ne-app-eu/krnl
 
 #include <CFKit/Utils.h>
+#include <HALKit/Generic/PhysicalMemory.h>
 #include <KernelKit/DebugOutput.h>
 #include <KernelKit/HeapMgr.h>
 #include <KernelKit/PE32CodeMgr.h>
-#include <HALKit/Generic/PhysicalMemory.h>
 #include <KernelKit/ProcessScheduler.h>
 #include <NeKit/Config.h>
 #include <NeKit/KString.h>
@@ -35,7 +35,7 @@ namespace Detail {
     return kPEPlatformARM64;
 #else
     return kPEPlatformInvalid;
-#endif  // __32x0__ || __64x0__ || __x86_64__
+#endif // __32x0__ || __64x0__ || __x86_64__
   }
 
   /// @brief COFF machine value this build can execute.
@@ -55,7 +55,7 @@ namespace Detail {
       HAL::pmmi_free_frame(HAL::mm_unmap_page((VoidPtr) (base + (n * kPageSize))));
     }
   }
-}  // namespace Detail
+} // namespace Detail
 
 /***********************************************************************************/
 /// @brief PE32+ loader constructor w/ blob.
@@ -147,7 +147,7 @@ ErrorOr<VoidPtr> PE32Loader::FindSectionByName(const Char* name) {
   if (header_ptr->Machine != kPeMachineARM64 || header_ptr->Signature != kPeSignature) {
     return ErrorOr<VoidPtr>{kErrorInvalidData};
   }
-#endif  // __NE_AMD64__ || __NE_ARM64__
+#endif // __NE_AMD64__ || __NE_ARM64__
 
   if (header_ptr->NumberOfSections < 1) {
     return ErrorOr<VoidPtr>{kErrorInvalidData};
@@ -185,17 +185,17 @@ ErrorOr<VoidPtr> PE32Loader::FindSymbol(const Char* name, Int32 kind) {
   auto section_name = "\0";
 
   switch (kind) {
-    case kPETypeData:
-      section_name = ".data";
-      break;
-    case kPETypeBSS:
-      section_name = ".bss";
-      break;
-    case kPETypeText:
-      section_name = ".text";
-      break;
-    default:
-      return ErrorOr<VoidPtr>{kErrorInvalidData};
+  case kPETypeData:
+    section_name = ".data";
+    break;
+  case kPETypeBSS:
+    section_name = ".bss";
+    break;
+  case kPETypeText:
+    section_name = ".text";
+    break;
+  default:
+    return ErrorOr<VoidPtr>{kErrorInvalidData};
   }
 
   auto                    sec     = this->FindSectionByName(section_name);
@@ -351,7 +351,7 @@ const Char* PE32Loader::AsString() {
   return "POWER64 PE";
 #else
   return "???? PE";
-#endif  // __32x0__ || __64x0__ || __x86_64__ || __powerpc64__
+#endif // __32x0__ || __64x0__ || __x86_64__ || __powerpc64__
 }
 
 const Char* PE32Loader::MIME() {
@@ -440,7 +440,7 @@ ProcessID rtl_kernel_user_process(PE32Loader&                        exec,
     if (!stacksym.Leak().Leak()) {
       UserProcessScheduler::The().Remove(id);
       mm_free_ptr(stacksym.Leak().Leak());
-      
+
       return kCPSInvalidPID;
     }
 
@@ -449,7 +449,8 @@ ProcessID rtl_kernel_user_process(PE32Loader&                        exec,
     }
 
     UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].Kind = process_kind;
-    UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].SubSystem = ProcessSubsystem::kProcessSubsystemKernel;
+    UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].SubSystem =
+        ProcessSubsystem::kProcessSubsystemKernel;
     UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].StackSize =
         *(UIntPtr*) stacksym.Leak().Leak();
 
@@ -460,4 +461,4 @@ ProcessID rtl_kernel_user_process(PE32Loader&                        exec,
   return id;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

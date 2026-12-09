@@ -26,7 +26,6 @@ enum {
   kTypeDLL          = 103,
   kTypeInvalid      = 104,
   kTypeCount        = 4,
-
 };
 
 /**
@@ -72,7 +71,7 @@ struct BootInfoHeader final {
   WideChar f_FirmwareVendorName[32];
   SizeT    f_FirmwareVendorLen;
 
-  VoidPtr f_FirmwareCustomTables[2];  // On EFI 0: BS 1: ST
+  VoidPtr f_FirmwareCustomTables[2]; // On EFI 0: BS 1: ST
 
   struct {
     VoidPtr      f_SmBios;
@@ -104,7 +103,7 @@ enum {
 
 /// @brief Alias of bootloader main type.
 typedef Int32 (*HandoverProc)(BootInfoHeader* boot_info);
-}  // namespace Ne::Kernel::HEL
+} // namespace Ne::Kernel::HEL
 
 /// @brief Bootloader information header global variable.
 inline Ne::Kernel::HEL::BootInfoHeader* kHandoverHeader = nullptr;

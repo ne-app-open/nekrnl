@@ -35,4 +35,4 @@ err_bug_check_fail:
 
   return No;
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

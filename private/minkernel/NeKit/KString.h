@@ -16,9 +16,8 @@ namespace Ne::Kernel {
 inline constexpr Int kMinimumStringSize = 8196;
 
 /// @brief Ne::Kernel string class, not dynamic.
-template <typename CharKind = Char, Int MinSz = kMinimumStringSize>
-class KBasicString final {
- public:
+template <typename CharKind = Char, Int MinSz = kMinimumStringSize> class KBasicString final {
+public:
   KBasicString() {
     fDataSz = MinSz;
 
@@ -79,7 +78,7 @@ class KBasicString final {
 
   bool operator!() { return fData; }
 
- private:
+private:
   CharKind* fData{nullptr};
   SizeT     fDataSz{};
   SizeT     fCur{};
@@ -91,17 +90,15 @@ using KString   = KBasicString<>;
 using KStringOr = ErrorOr<KString>;
 
 class KStringBuilder final {
- public:
+public:
   template <typename CharKind = Char, Int MinSz = kMinimumStringSize>
-  static ErrorOr<KBasicString<CharKind, MinSz>> Construct(const CharKind* data);
+  static ErrorOr<KBasicString<CharKind, MinSz>>              Construct(const CharKind* data);
+  template <typename CharKind = Char> static const CharKind* FromBool(const CharKind* fmt, bool n);
   template <typename CharKind = Char>
-  static const CharKind* FromBool(const CharKind* fmt, bool n);
-  template <typename CharKind = Char>
-  static const CharKind* Format(const CharKind* fmt, const CharKind* from);
-  template <typename CharKind = Char>
-  static bool Equals(const CharKind* lhs, const CharKind* rhs);
+  static const CharKind*                          Format(const CharKind* fmt, const CharKind* from);
+  template <typename CharKind = Char> static bool Equals(const CharKind* lhs, const CharKind* rhs);
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #include <NeKit/KString.inl>
 

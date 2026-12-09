@@ -13,9 +13,9 @@ using namespace System;
 IMPORT_C Char* StrFmt(const Char* fmt, ...) {
   if (!fmt || *fmt == 0) return const_cast<Char*>("(null)");
   PrintOut(nullptr, "%s", "Deprecated.");
-  
+
   MUST_PASS(NO);
-  
+
   return const_cast<Char*>("(null)");
 }
 
@@ -133,7 +133,7 @@ IMPORT_C VoidPtr MmFillMemory(_Input VoidPtr dest, _Input UInt64 len, _Input UIn
 IMPORT_C UInt32 IoWriteFile(_Input Ref file_desc, _Output VoidPtr out_data, UInt64 sz_data) {
   if (!out_data) return kErrorInvalidData;
 
-  return *(UInt32*)nesys_syscall_arg_4(SYSCALL_HASH("IoWriteFile"), file_desc, out_data, &sz_data);
+  return *(UInt32*) nesys_syscall_arg_4(SYSCALL_HASH("IoWriteFile"), file_desc, out_data, &sz_data);
 }
 
 /// @brief Read data from a file.
@@ -143,21 +143,22 @@ IMPORT_C UInt32 IoWriteFile(_Input Ref file_desc, _Output VoidPtr out_data, UInt
 IMPORT_C UInt32 IoReadFile(_Input Ref file_desc, _Output VoidPtr* out_data, UInt64 sz_data) {
   if (!out_data) return kErrorInvalidData;
 
-  return *(UInt32*)nesys_syscall_arg_4(SYSCALL_HASH("IoReadFile"), file_desc, out_data, &sz_data);
-} 
+  return *(UInt32*) nesys_syscall_arg_4(SYSCALL_HASH("IoReadFile"), file_desc, out_data, &sz_data);
+}
 
 /// @brief Read data from a file.
 /// @param file_desc the file descriptor.
 /// @param out_data the data to read.
 /// @param sz_data the size of the data to read.
 IMPORT_C UInt32 IoReadFileII(_Input Ref file_desc, _Output VoidPtr out_data, UInt64 sz_data) {
-  return *(UInt32*)nesys_syscall_arg_4(SYSCALL_HASH("IoReadFileII"), file_desc, out_data, &sz_data);
+  return *(UInt32*) nesys_syscall_arg_4(SYSCALL_HASH("IoReadFileII"), file_desc, out_data,
+                                        &sz_data);
 }
 
 IMPORT_C Ref IoOpenFile(_Input const Char* path, _Input const Char* drv_letter) {
   return static_cast<Ref>(nesys_syscall_arg_3(SYSCALL_HASH("IoOpenFile"),
-                                               Verify::sys_safe_cast<Char, Void>(path),
-                                               Verify::sys_safe_cast<Char, Void>(drv_letter)));
+                                              Verify::sys_safe_cast<Char, Void>(path),
+                                              Verify::sys_safe_cast<Char, Void>(drv_letter)));
 }
 
 IMPORT_C Void IoCloseFile(_Input Ref desc) {
@@ -166,7 +167,7 @@ IMPORT_C Void IoCloseFile(_Input Ref desc) {
 
 IMPORT_C UInt64 IoSeekFile(_Input Ref desc, _Input UInt64 off) {
   auto ret_ptr = nesys_syscall_arg_3(SYSCALL_HASH("IoSeekFile"), static_cast<VoidPtr>(desc),
-                                      reinterpret_cast<VoidPtr>(&off));
+                                     reinterpret_cast<VoidPtr>(&off));
 
   if (!ret_ptr) return kNeNPos;
 
@@ -202,8 +203,8 @@ IMPORT_C IORef PrintCreate(Void) {
 
 IMPORT_C VoidPtr MmCreateHeap(UInt64 initial_size, UInt32 max_size) {
   return static_cast<VoidPtr>(nesys_syscall_arg_3(SYSCALL_HASH("MmCreateHeap"),
-                                                   reinterpret_cast<VoidPtr>(&initial_size),
-                                                   reinterpret_cast<VoidPtr>(&max_size)));
+                                                  reinterpret_cast<VoidPtr>(&initial_size),
+                                                  reinterpret_cast<VoidPtr>(&max_size)));
 }
 
 IMPORT_C SInt32 MmDestroyHeap(VoidPtr heap) {
@@ -221,7 +222,7 @@ IMPORT_C SInt32 PrintIn(_Input IORef desc, const Char* fmt, ...) {
 
   // if truncated, `needed` >= kBufferSz; we still send truncated buffer
   auto ret_ptr = nesys_syscall_arg_3(SYSCALL_HASH("PrintIn"), static_cast<VoidPtr>(desc),
-                                      Verify::sys_safe_cast<Char, Void>(buf));
+                                     Verify::sys_safe_cast<Char, Void>(buf));
 
   if (!ret_ptr) return -kErrorInvalidData;
 
@@ -249,7 +250,7 @@ IMPORT_C SInt32 PrintOut(_Input IORef desc, const Char* fmt, ...) {
 
   // if truncated, `needed` >= kBufferSz; we still send truncated buffer
   auto ret_ptr = nesys_syscall_arg_3(SYSCALL_HASH("PrintOut"), static_cast<VoidPtr>(desc),
-                                      Verify::sys_safe_cast<Char, Void>(buf));
+                                     Verify::sys_safe_cast<Char, Void>(buf));
 
   if (!ret_ptr) return -kErrorInvalidData;
 
@@ -294,19 +295,19 @@ IMPORT_C UIntPtr RtlSpawnProcess(const Char* process_path, UInt32 argc, Char** a
                                  UInt32 envp_len) {
   if (!process_path) return 0;
   if (!*process_path) return 0;
-    
+
   if (argv) {
     if (!argc) return 0;
   }
-                                
+
   if (envp) {
     if (!envp_len) return 0;
   }
 
   UIntPtr return_pid = 0;
 
-  return_pid = *(UIntPtr*)nesys_syscall_arg_4(nesys_hash_64("RtlSpawnProcess"), (VoidPtr)process_path,
-                      argv, envp);
+  return_pid = *(UIntPtr*) nesys_syscall_arg_4(nesys_hash_64("RtlSpawnProcess"),
+                                               (VoidPtr) process_path, argv, envp);
 
   MUST_PASS(return_pid != 0);
 
@@ -333,7 +334,7 @@ IMPORT_C SInt32 ThrExitMainThread(SInt32 exit_code) {
 
 IMPORT_C SemaphoreRef SemCreate(UInt32 initial_count, UInt32 max_count, const Char* name) {
   if (auto ret = nesys_syscall_arg_4(SYSCALL_HASH("SemCreate"), &initial_count, &max_count,
-                                    (VoidPtr) name);
+                                     (VoidPtr) name);
       ret)
     return (SemaphoreRef) ret;
 

@@ -21,6 +21,6 @@ ENUM_STRING(ParallelsAlt, " lrpepyh vr ");
 ENUM_STRING(Bhyve, "bhyve bhyve ");
 ENUM_STRING(Qnx, " QNXQVMBSQG ");
 END_STRING_ENUM()
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

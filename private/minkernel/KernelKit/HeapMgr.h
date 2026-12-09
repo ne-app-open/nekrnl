@@ -52,8 +52,8 @@ Int32 mm_set_ptr_flags(VoidPtr heap_ptr, UInt64 flags);
 /// @param heap_ptr the pointer to get.
 UInt64 mm_get_ptr_flags(VoidPtr heap_ptr);
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #include "HeapMgr.inl"
 
-#endif  // !INC_KERNEL_HEAP_H
+#endif // !INC_KERNEL_HEAP_H

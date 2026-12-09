@@ -17,7 +17,7 @@ class BootThread;
 
 /// @brief Bootloader Thread class.
 class BootThread final {
- public:
+public:
   explicit BootThread() = delete;
   ~BootThread()         = default;
 
@@ -31,13 +31,13 @@ class BootThread final {
   const char* GetName();
   bool        IsValid();
 
- private:
+private:
   Char                 fBlobName[256U] = {"BootThread"};
   VoidPtr              fStartAddress{nullptr};
   VoidPtr              fBlob{nullptr};
   UInt8*               fStack{nullptr};
   HEL::BootInfoHeader* fHandover{nullptr};
 };
-}  // namespace Boot
+} // namespace Boot
 
 #endif

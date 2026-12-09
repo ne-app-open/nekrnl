@@ -99,20 +99,20 @@ typedef char             Char;
 typedef decltype(nullptr) nullPtr;
 typedef nullPtr           NullPtr;
 
-#define LIBSYS_COPY_DELETE(KLASS)          \
-  KLASS& operator=(const KLASS&) = delete; \
+#define LIBSYS_COPY_DELETE(KLASS)                                                                  \
+  KLASS& operator=(const KLASS&) = delete;                                                         \
   KLASS(const KLASS&)            = delete;
 
-#define LIBSYS_COPY_DEFAULT(KLASS)          \
-  KLASS& operator=(const KLASS&) = default; \
+#define LIBSYS_COPY_DEFAULT(KLASS)                                                                 \
+  KLASS& operator=(const KLASS&) = default;                                                        \
   KLASS(const KLASS&)            = default;
 
-#define LIBSYS_MOVE_DELETE(KLASS)     \
-  KLASS& operator=(KLASS&&) = delete; \
+#define LIBSYS_MOVE_DELETE(KLASS)                                                                  \
+  KLASS& operator=(KLASS&&) = delete;                                                              \
   KLASS(KLASS&&)            = delete;
 
-#define LIBSYS_MOVE_DEFAULT(KLASS)     \
-  KLASS& operator=(KLASS&&) = default; \
+#define LIBSYS_MOVE_DEFAULT(KLASS)                                                                 \
+  KLASS& operator=(KLASS&&) = default;                                                             \
   KLASS(KLASS&&)            = default;
 
 #endif
@@ -120,7 +120,7 @@ typedef nullPtr           NullPtr;
 #define MUST_PASS(X) _rtl_assert(X, __FILE__)
 
 #ifndef ARRAY_SIZE
-#define ARRAY_SIZE(X) \
+#define ARRAY_SIZE(X)                                                                              \
   (((sizeof(X) / sizeof(*(X))) / (static_cast<SizeT>(!(sizeof(X) % sizeof(*(X)))))))
 #endif
 

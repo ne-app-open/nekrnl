@@ -34,24 +34,24 @@ struct PACKED FBDevicePacket final {
 /// @details This class is used to send and receive data from the framebuffer device.
 /// @note The class is derived from the IDevice class.
 class FBDeviceInterface NE_DEVICE<FBDevicePacket*> {
- public:
+public:
   FBDeviceInterface(void (*out)(IDevice* self, FBDevicePacket* out),
                     void (*in)(IDevice* self, FBDevicePacket* in));
 
   virtual ~FBDeviceInterface() override;
 
- public:
+public:
   FBDeviceInterface& operator=(const FBDeviceInterface&) = default;
   FBDeviceInterface(const FBDeviceInterface&)            = default;
 
   const Char* Name() const override;
 
- public:
+public:
   FBDeviceInterface& operator<<(FBDevicePacket* dat) override;
   FBDeviceInterface& operator>>(FBDevicePacket* dat) override;
 };
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif
 

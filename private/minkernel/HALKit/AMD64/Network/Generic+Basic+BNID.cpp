@@ -37,7 +37,7 @@ EXTERN_C BOOL rtl_init_nic_rtl8139() {
   PCI::Iterator iterator(Types::PciDeviceKind::NetworkController, 0x00);
 
   for (SizeT device_index = 0; device_index < NE_BUS_COUNT; ++device_index) {
-    kNetDev = iterator[device_index].Leak();  // Leak device.
+    kNetDev = iterator[device_index].Leak(); // Leak device.
 
     if (kNetDev.VendorId() == kNetSubClass && kNetDev.DeviceId() == kNetDevID) {
       kNetDev.EnableMmio();

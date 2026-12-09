@@ -4,10 +4,10 @@
 // Official repository: https://github.com/ne-app-eu/krnl
 
 #include <ArchKit/ArchKit.h>
+#include <HALKit/Generic/PhysicalMemory.h>
 #include <KernelKit/DebugOutput.h>
 #include <KernelKit/HeapMgr.h>
 #include <KernelKit/PEFCodeMgr.h>
-#include <HALKit/Generic/PhysicalMemory.h>
 #include <KernelKit/ProcessScheduler.h>
 #include <NeKit/Config.h>
 #include <NeKit/KString.h>
@@ -44,7 +44,7 @@ namespace Detail {
     return kPefArchARM64;
 #else
     return kPefArchInvalid;
-#endif  // __32x0__ || __64x0__ || __x86_64__
+#endif // __32x0__ || __64x0__ || __x86_64__
   }
   /// @brief Compare a container magic against a wanted one.
   STATIC Bool pef_magic_eq(const Char* magic, const Char* want) {
@@ -79,21 +79,21 @@ namespace Detail {
   /// @brief Build the section name for a symbol, mangling spaces.
   STATIC Bool pef_make_name(Char* dst, const SizeT dst_sz, const Int32 kind, const Char* name) {
     if (!dst || !dst_sz || !name || kind == kPefInvalid) return NO;
-    
+
     const Char* prefix = nullptr;
 
     switch (kind) {
-      case kPefCode:
-        prefix = ".code64";
-        break;
-      case kPefData:
-        prefix = ".data64";
-        break;
-      case kPefZero:
-        prefix = ".zero64";
-        break;
-      default:
-        return NO;
+    case kPefCode:
+      prefix = ".code64";
+      break;
+    case kPefData:
+      prefix = ".data64";
+      break;
+    case kPefZero:
+      prefix = ".zero64";
+      break;
+    default:
+      return NO;
     }
 
     auto prefix_len = rt_string_len(prefix, dst_sz);
@@ -180,7 +180,7 @@ namespace Detail {
   /// @brief Instantiate a section at its virtual address, backed by frames.
   STATIC ErrorOr<VoidPtr> pef_load_section(const PEFCommandHeader& hdr, const VoidPtr src) {
     if (!src) return ErrorOr<VoidPtr>{kErrorInvalidData};
-    
+
     SizeT pages = hdr.VMSize / kPageSize + ((hdr.VMSize % kPageSize) ? 1 : 0);
 
     for (SizeT i{}; i < pages; ++i) {
@@ -202,7 +202,7 @@ namespace Detail {
 
     return ErrorOr<VoidPtr>{(VoidPtr) hdr.VMAddress};
   }
-}  // namespace Detail
+} // namespace Detail
 
 /***********************************************************************************/
 /// @brief PEF loader constructor w/ blob.
@@ -327,8 +327,8 @@ ErrorOr<VoidPtr> PEFLoader::FindSymbol(const Char* name, Int32 kind) {
 
     kout << "PEFLoader: info: Load stub: " << hdr.Name << "!\r";
 
-    return Detail::pef_load_section(
-        hdr, hdr.OffsetSize > 0 ? (VoidPtr) (blob_ptr + hdr.Offset) : nullptr);
+    return Detail::pef_load_section(hdr, hdr.OffsetSize > 0 ? (VoidPtr) (blob_ptr + hdr.Offset)
+                                                            : nullptr);
   }
 
   if (!fFile) return ErrorOr<VoidPtr>{kErrorInvalidData};
@@ -356,22 +356,22 @@ ErrorOr<VoidPtr> PEFLoader::FindSymbol(const Char* name, Int32 kind) {
   ErrorOr<KString> error_or_symbol;
 
   switch (kind) {
-    case kPefCode: {
-      error_or_symbol = KStringBuilder::Construct(kContainerKinds[0]);  // code symbol.
-      break;
-    }
-    case kPefData: {
-      error_or_symbol = KStringBuilder::Construct(kContainerKinds[1]);  // data symbol.
-      break;
-    }
-    case kPefZero: {
-      error_or_symbol = KStringBuilder::Construct(kContainerKinds[2]);  // block starting symbol.
-      break;
-    }
-    default:
-      return ErrorOr<VoidPtr>{kErrorInvalidData};
-      // prevent that from the kernel's mode perspective, let that happen if it
-      // were a user process.
+  case kPefCode: {
+    error_or_symbol = KStringBuilder::Construct(kContainerKinds[0]); // code symbol.
+    break;
+  }
+  case kPefData: {
+    error_or_symbol = KStringBuilder::Construct(kContainerKinds[1]); // data symbol.
+    break;
+  }
+  case kPefZero: {
+    error_or_symbol = KStringBuilder::Construct(kContainerKinds[2]); // block starting symbol.
+    break;
+  }
+  default:
+    return ErrorOr<VoidPtr>{kErrorInvalidData};
+    // prevent that from the kernel's mode perspective, let that happen if it
+    // were a user process.
   }
 
   Char* unconst_symbol = const_cast<Char*>(name);
@@ -466,7 +466,7 @@ const Char* PEFLoader::AsString() {
   return "POWER64 PEF";
 #else
   return "???? PEF";
-#endif  // __32x0__ || __64x0__ || __x86_64__ || __powerpc64__
+#endif // __32x0__ || __64x0__ || __x86_64__ || __powerpc64__
 }
 
 const Char* PEFLoader::MIME() {
@@ -478,7 +478,7 @@ ErrorOr<VoidPtr> PEFLoader::GetBlob() {
 }
 
 ProcessID rtl_create_kernel_process(PEFLoader&                         exec,
-                                  const UserProcess::ExecutableKind& process_kind) {
+                                    const UserProcess::ExecutableKind& process_kind) {
   if (!exec.IsLoaded()) return kCPSInvalidPID;
 
   auto errOrStart = exec.FindStart();
@@ -507,7 +507,7 @@ ProcessID rtl_create_kernel_process(PEFLoader&                         exec,
     if (!stacksym.Leak().Leak()) {
       UserProcessScheduler::The().Remove(id);
       mm_free_ptr(stacksym.Leak().Leak());
-      
+
       return kCPSInvalidPID;
     }
 
@@ -516,7 +516,8 @@ ProcessID rtl_create_kernel_process(PEFLoader&                         exec,
     }
 
     UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].Kind = process_kind;
-    UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].SubSystem = ProcessSubsystem::kProcessSubsystemKernel;
+    UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].SubSystem =
+        ProcessSubsystem::kProcessSubsystemKernel;
     UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].StackSize =
         *(UIntPtr*) stacksym.Leak().Leak();
 
@@ -575,6 +576,6 @@ ProcessID rtl_create_user_process(PEFLoader&                         exec,
   return id;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 // END

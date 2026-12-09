@@ -16,7 +16,7 @@ class PTEWrapper;
 
 // TODO: A PMM stands for Page Memory Manager. Which guarantees page retrieval and free.
 class Pmm final {
- public:
+public:
   explicit Pmm();
   ~Pmm();
 
@@ -34,9 +34,9 @@ class Pmm final {
   /// @brief Get the page manager of this.
   Ref<PageMgr>& Leak() { return fPageMgr; }
 
- private:
+private:
   Ref<PageMgr> fPageMgr;
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

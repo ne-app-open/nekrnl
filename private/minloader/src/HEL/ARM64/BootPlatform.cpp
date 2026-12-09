@@ -23,4 +23,4 @@ EXTERN_C void rt_cld() {}
 
 EXTERN_C void rt_std() {}
 
-#endif  // __BOOTZ_STANDALONE__
+#endif // __BOOTZ_STANDALONE__

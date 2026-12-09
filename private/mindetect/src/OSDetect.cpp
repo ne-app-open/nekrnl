@@ -6,7 +6,8 @@
 #include <mindetect/DetectKit/DetectKit.h>
 
 #ifdef NE_NEED_SECUREBOOT
-/// @brief EFI_GLOBAL_VARIABLE GUID, owner of the SecureBoot and SetupMode variables (UEFI 2.x §3.3).
+/// @brief EFI_GLOBAL_VARIABLE GUID, owner of the SecureBoot and SetupMode variables (UEFI 2.x
+/// §3.3).
 STATIC EFI_GUID kOSDetectEfiGlobalVariableGUID = {
     0x8BE4DF61, 0x93CA, 0x11D2, {0xAA, 0x0D, 0x00, 0xE0, 0x98, 0x03, 0x2B, 0x8C}};
 
@@ -40,7 +41,7 @@ STATIC Bool osdetect_secure_boot_enabled() {
 
   return secure_boot == 1 && setup_mode == 0;
 }
-#endif  // ifdef NE_NEED_SECUREBOOT
+#endif // ifdef NE_NEED_SECUREBOOT
 
 EXTERN_C Int32 OSDetectModuleMain(Ne::Kernel::HEL::BootInfoHeader* handover) {
   if (!handover) return kEfiFail;
@@ -59,7 +60,7 @@ EXTERN_C Int32 OSDetectModuleMain(Ne::Kernel::HEL::BootInfoHeader* handover) {
                                                    : L"OSDetect: SecureBoot: disabled\r\n");
 
   if (!secure_boot) return kEfiFail;
-#endif  // ifdef NE_NEED_SECUREBOOT
+#endif // ifdef NE_NEED_SECUREBOOT
 
   return kEfiOk;
 }

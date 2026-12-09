@@ -24,21 +24,20 @@ namespace Detail {
 
   /// @brief Init COM1.
   /// @return
-  template <UInt16 PORT>
-  bool hal_serial_init() {
+  template <UInt16 PORT> bool hal_serial_init() {
     if (kState == kStateReady || kState == kStateTransmit) return true;
 
 #ifdef __DEBUG__
-    HAL::rt_out8(PORT + 1, 0x00);  // Disable all interrupts
-    HAL::rt_out8(PORT + 3, 0x80);  // Enable DLAB (set baud rate divisor)
-    HAL::rt_out8(PORT + 0, 0x03);  // Set divisor to 3 (lo byte) 38400 baud
-    HAL::rt_out8(PORT + 1, 0x00);  //                  (hi byte)
-    HAL::rt_out8(PORT + 3, 0x03);  // 8 bits, no parity, one stop bit
-    HAL::rt_out8(PORT + 2, 0xC7);  // Enable FIFO, clear them, with 14-byte threshold
-    HAL::rt_out8(PORT + 4, 0x0B);  // IRQs enabled, RTS/DSR set
-    HAL::rt_out8(PORT + 4, 0x1E);  // Set in loopback mode, test the serial chip
-    HAL::rt_out8(PORT + 0, 0xAE);  // Test serial chip (send byte 0xAE and check if
-                                   // serial returns same byte)
+    HAL::rt_out8(PORT + 1, 0x00); // Disable all interrupts
+    HAL::rt_out8(PORT + 3, 0x80); // Enable DLAB (set baud rate divisor)
+    HAL::rt_out8(PORT + 0, 0x03); // Set divisor to 3 (lo byte) 38400 baud
+    HAL::rt_out8(PORT + 1, 0x00); //                  (hi byte)
+    HAL::rt_out8(PORT + 3, 0x03); // 8 bits, no parity, one stop bit
+    HAL::rt_out8(PORT + 2, 0xC7); // Enable FIFO, clear them, with 14-byte threshold
+    HAL::rt_out8(PORT + 4, 0x0B); // IRQs enabled, RTS/DSR set
+    HAL::rt_out8(PORT + 4, 0x1E); // Set in loopback mode, test the serial chip
+    HAL::rt_out8(PORT + 0, 0xAE); // Test serial chip (send byte 0xAE and check if
+                                  // serial returns same byte)
 
     // Check if serial is faulty (i.e: not same byte as sent)
     if (HAL::rt_in8(PORT) != 0xAE) {
@@ -54,13 +53,13 @@ namespace Detail {
 
     return true;
   }
-}  // namespace Detail
+} // namespace Detail
 
 TerminalDevice::~TerminalDevice() = default;
 
 #ifdef __DEBUG__
 STATIC SizeT kX = kFontSizeX, kY = kFontSizeY + 70;
-#endif  // __DEBUG__
+#endif // __DEBUG__
 
 EXTERN_C void ke_utf_io_write(IDevice<const Utf8Char*>* obj, const Utf8Char* bytes) {
   NE_UNUSED(bytes);
@@ -107,15 +106,15 @@ EXTERN_C void ke_utf_io_write(IDevice<const Utf8Char*>* obj, const Utf8Char* byt
     if (kY > kHandoverHeader->f_GOP.f_Height) {
       kY = kFontSizeY;
 
-      FBDrawInRegion(fb_get_clear_clr(), FB::CGAccessibiltyHelper::Height(), FB::CGAccessibiltyHelper::Width(),
-                     0, 0);
+      FBDrawInRegion(fb_get_clear_clr(), FB::CGAccessibiltyHelper::Height(),
+                     FB::CGAccessibiltyHelper::Width(), 0, 0);
     }
 
     ++index;
   }
 
   Detail::kState = kStateReady;
-#endif  // __DEBUG__
+#endif // __DEBUG__
 }
 
 EXTERN_C void ke_io_write(IDevice<const Char*>* obj, const Char* bytes) {
@@ -163,15 +162,15 @@ EXTERN_C void ke_io_write(IDevice<const Char*>* obj, const Char* bytes) {
     if (kY > kHandoverHeader->f_GOP.f_Height) {
       kY = kFontSizeY + 70;
 
-      FBDrawInRegion(fb_get_clear_clr(), FB::CGAccessibiltyHelper::Height(), FB::CGAccessibiltyHelper::Width(),
-                     0, 0);
+      FBDrawInRegion(fb_get_clear_clr(), FB::CGAccessibiltyHelper::Height(),
+                     FB::CGAccessibiltyHelper::Width(), 0, 0);
     }
 
     ++index;
   }
 
   Detail::kState = kStateReady;
-#endif  // __DEBUG__
+#endif // __DEBUG__
 }
 
 EXTERN_C void ke_io_read(IDevice<const Char*>*, const Char* bytes) {
@@ -186,12 +185,12 @@ EXTERN_C void ke_io_read(IDevice<const Char*>*, const Char* bytes) {
 
   SizeT index = 0;
 
-  Char* in  = (Char*) bytes;
-  auto  in_ex  = HAL::rt_in8(Detail::kPort);
-  in[index] = in_ex;
+  Char* in    = (Char*) bytes;
+  auto  in_ex = HAL::rt_in8(Detail::kPort);
+  in[index]   = in_ex;
 
   Detail::kState = kStateReady;
-#endif  // __DEBUG__
+#endif // __DEBUG__
 }
 
 TerminalDevice TerminalDevice::The() {
@@ -207,6 +206,6 @@ Utf8TerminalDevice Utf8TerminalDevice::The() {
   return out;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 // EOF

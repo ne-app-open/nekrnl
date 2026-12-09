@@ -17,8 +17,9 @@ uarch_t             __atexit_func_count;
 Ne::Kernel::UIntPtr __dso_handle;
 
 EXTERN_C Ne::Kernel::Void __cxa_pure_virtual(void* self) {
-  (Ne::Kernel::Void)(Ne::Kernel::kout << "object: "
-                              << Ne::Kernel::number(reinterpret_cast<Ne::Kernel::UIntPtr>(self)));
+  (Ne::Kernel::Void)(Ne::Kernel::kout
+                     << "object: "
+                     << Ne::Kernel::number(reinterpret_cast<Ne::Kernel::UIntPtr>(self)));
   (Ne::Kernel::Void)(Ne::Kernel::kout << ", has unimplemented virtual functions.\r");
 }
 
@@ -70,4 +71,4 @@ EXTERN_C void __cxa_guard_release(__guard g) {
 EXTERN_C void __cxa_guard_abort(__guard g) {
   *g &= ~2;
 }
-}  // namespace cxxabiv1
+} // namespace cxxabiv1

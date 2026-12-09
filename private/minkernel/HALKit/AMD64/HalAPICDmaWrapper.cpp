@@ -35,6 +35,6 @@ Void LAPICDmaWrapper::Write(UInt16 reg, UInt32 value) {
   UInt32 volatile* io_apic = (UInt32 volatile*) this->fApic;
   io_apic[reg]             = value;
 }
-}  // namespace Ne::Kernel::HAL
+} // namespace Ne::Kernel::HAL
 
 // EOF

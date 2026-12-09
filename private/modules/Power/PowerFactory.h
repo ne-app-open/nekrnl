@@ -19,36 +19,36 @@
 namespace Ne::Kernel {
 
 enum class PowerState : UInt8 {
-  kPowerStateOff = 0,
-  kPowerStateOn  = 100,
-  kPowerStateSleep = 101,
+  kPowerStateOff       = 0,
+  kPowerStateOn        = 100,
+  kPowerStateSleep     = 101,
   kPowerStateHibernate = 102,
 };
 
 enum class PowerStdKind : UInt8 {
   kPowerStdKindUnknown = 0,
-  kPowerStdKindACPI = 99,
-  kPowerStdKindBCSA = 100,
-  kPowerStdKindACPI2 = 102,
-  kPowerStdKindLegacy = 103,
+  kPowerStdKindACPI    = 99,
+  kPowerStdKindBCSA    = 100,
+  kPowerStdKindACPI2   = 102,
+  kPowerStdKindLegacy  = 103,
 };
 
 /// @brief Power Factory interface for ACPI or BCSA.
 class PowerFactory {
- public:
+public:
   explicit PowerFactory() = default;
   virtual ~PowerFactory() = default;
 
   NE_COPY_DEFAULT(PowerFactory)
 
- public:
-  virtual Bool Shutdown() { return NO; }  // shutdown
-  virtual Void Reboot() {}                // soft-reboot
+public:
+  virtual Bool Shutdown() { return NO; } // shutdown
+  virtual Void Reboot() {}               // soft-reboot
 };
 
-using LegacyPowerFactory = PowerFactory;
+using LegacyPowerFactory  = PowerFactory;
 using UnknownPowerFactory = PowerFactory;
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

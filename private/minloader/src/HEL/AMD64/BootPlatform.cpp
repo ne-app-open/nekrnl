@@ -34,4 +34,4 @@ EXTERN_C void rt_std() {
   asm volatile("std");
 }
 
-#endif  // __BOOTZ_STANDALONE__
+#endif // __BOOTZ_STANDALONE__

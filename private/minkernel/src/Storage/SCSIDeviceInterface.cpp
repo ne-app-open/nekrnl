@@ -18,4 +18,4 @@ SCSIDeviceInterface::~SCSIDeviceInterface() {
 const Char* SCSIDeviceInterface::Name() const {
   return kDeviceMgrRootDirPath "sd{}{}";
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

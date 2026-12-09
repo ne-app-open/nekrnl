@@ -18,7 +18,7 @@ namespace Detail {
   /// @brief An open OpenHeFS file. The parser is name addressed, so we keep the
   /// path split apart and carry the cursor the parser has no room for.
   struct HEFS_NODE_DESC final {
-    Utf8Char fDir[kOpenHeFSFileNameLen] = {};
+    Utf8Char fDir[kOpenHeFSFileNameLen]  = {};
     Utf8Char fName[kOpenHeFSFileNameLen] = {};
     SizeT    fCursor{};
     UInt8    fKind{};
@@ -53,7 +53,7 @@ namespace Detail {
 
     return YES;
   }
-}  // namespace Detail
+} // namespace Detail
 
 /// @brief C++ constructor
 HeFileSystemMgr::HeFileSystemMgr() {
@@ -399,9 +399,9 @@ _Output HeFileSystemParser* HeFileSystemMgr::GetParser() {
   return mParser;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // ifdef __FSKIT_INCLUDES_OPENHEFS__
-#endif  // ifndef __NE_MINIMAL_OS__
+#endif // ifdef __FSKIT_INCLUDES_OPENHEFS__
+#endif // ifndef __NE_MINIMAL_OS__
 
 // EOF

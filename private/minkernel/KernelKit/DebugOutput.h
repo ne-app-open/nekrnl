@@ -26,7 +26,7 @@ inline TerminalDevice hex_number(const Long& x);
 
 // @brief Emulates a VT100 terminal.
 class TerminalDevice final NE_DEVICE<const Char*> {
- public:
+public:
   TerminalDevice(void (*print)(IDevice*, const Char*), void (*gets)(IDevice*, const Char*))
       : IDevice<const Char*>(print, gets) {}
 
@@ -42,7 +42,7 @@ class TerminalDevice final NE_DEVICE<const Char*> {
 };
 
 class Utf8TerminalDevice final NE_DEVICE<const Utf8Char*> {
- public:
+public:
   Utf8TerminalDevice(void (*print)(IDevice*, const Utf8Char*),
                      void (*gets)(IDevice*, const Utf8Char*))
       : IDevice<const Utf8Char*>(print, gets) {}
@@ -142,7 +142,7 @@ namespace Detail {
     term.operator<<(buf);
     return term;
   }
-}  // namespace Detail
+} // namespace Detail
 
 inline TerminalDevice hex_number(const Long& x) {
   TerminalDevice self = TerminalDevice::The();
@@ -181,29 +181,29 @@ inline TerminalDevice& operator<<(TerminalDevice& src, const Long& num) {
   return src;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #ifdef kout
 #undef kout
-#endif  // ifdef kout
+#endif // ifdef kout
 
 #define kout TerminalDevice::The() << "[DEBUG] " << __FILE__ << ": "
 
 #ifdef kendl
 #undef kendl
-#endif  // ifdef kendl
+#endif // ifdef kendl
 
 #define kendl end_line()
 
 #ifdef kout8
 #undef kout8
-#endif  // ifdef kout8
+#endif // ifdef kout8
 
 #define kout8 Utf8TerminalDevice::The() << "[DEBUG] " __FILE__ << ": "
 
 #ifdef kendl8
 #undef kendl8
-#endif  // ifdef kendl8
+#endif // ifdef kendl8
 
 #define kendl8 utf_end_line()
 

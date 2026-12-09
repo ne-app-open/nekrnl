@@ -22,7 +22,7 @@
 ///! @author Amlal El Mahrouss (amlal@nekernel.org)
 
 namespace Ne::Kernel {
-  
+
 namespace HAL {
 
   namespace Detail {
@@ -31,7 +31,7 @@ namespace HAL {
     /// \brief Proxy Interface to manage a bitmap allocator.
     /***********************************************************************************/
     class IBitMapProxy final {
-     public:
+    public:
       explicit IBitMapProxy() = default;
       ~IBitMapProxy()         = default;
 
@@ -89,7 +89,7 @@ namespace HAL {
         if (!size) return nullptr;
         if (size > kBitMapMaxSz) return nullptr;
 
-        VoidPtr base = reinterpret_cast<VoidPtr>((UIntPtr)base_ptr + kBitMapCursor);
+        VoidPtr base = reinterpret_cast<VoidPtr>((UIntPtr) base_ptr + kBitMapCursor);
 
         STATIC SizeT biggest{0UL};
 
@@ -156,7 +156,7 @@ namespace HAL {
         (Void)(kout << "BitMap Address: " << hex_number((UIntPtr) ptr_bit_set) << kendl);
       }
     };
-  }  // namespace Detail
+  } // namespace Detail
 
   STATIC Detail::IBitMapProxy kBitMapMgr;
 
@@ -195,6 +195,6 @@ namespace HAL {
     return ret;
   }
 
-}  // namespace HAL
+} // namespace HAL
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

@@ -32,7 +32,7 @@ SInt32 _NeMain(SInt32 argc, Char* argv[]) {
     }
 
     SInt32 send_byte = PING_MAG;
-    
+
     if (!IoWriteFile(pingSock, &send_byte, sizeof(send_byte))) {
       PrintOut(nullptr, "ping: failing...\n");
     } else {
@@ -40,7 +40,7 @@ SInt32 _NeMain(SInt32 argc, Char* argv[]) {
     }
 
     IoReadFileII(pingSock, &send_byte, sizeof(send_byte));
-    
+
     if (send_byte == PING_MAG) {
       PrintOut(nullptr, "ping: response...\n");
     }

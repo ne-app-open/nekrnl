@@ -62,6 +62,6 @@ using ZxdExecPtr = ZxdExec*;
 /// @brief Exec stub alias.
 using ZxdStubPtr = ZxdStub*;
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

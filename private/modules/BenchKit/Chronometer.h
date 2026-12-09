@@ -21,7 +21,7 @@ class ChronoInterface;
 
 /// @brief a Chronometer interface used for benchmarking.
 class ChronoInterface {
- public:
+public:
   ChronoInterface()          = default;
   virtual ~ChronoInterface() = default;
 
@@ -32,10 +32,10 @@ class ChronoInterface {
   virtual Void   Reset()                = 0;
   virtual UInt64 GetElapsedTime() const = 0;
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 namespace BenchKit {
 using namespace Ne::Kernel;
 }
 
-#endif  // BENCHKIT_CHRONO_H
+#endif // BENCHKIT_CHRONO_H

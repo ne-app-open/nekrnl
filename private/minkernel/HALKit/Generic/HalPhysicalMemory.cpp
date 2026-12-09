@@ -3,8 +3,8 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE file)
 // Official repository: https://github.com/ne-app-eu/krnl
 
-#include <KernelKit/DebugOutput.h>
 #include <HALKit/Generic/PhysicalMemory.h>
+#include <KernelKit/DebugOutput.h>
 #include <NeKit/KernelPanic.h>
 #include <NeKit/Utils.h>
 
@@ -27,8 +27,8 @@ namespace Detail {
   STATIC SizeT kPmmUsed{0UL};
 
   inline constexpr auto kPmmAlign = kPageSize - 1;
-  
-}  // namespace Detail
+
+} // namespace Detail
 
 /// @brief Hand a physical region to the frame allocator.
 /// @param base first byte of the region.
@@ -116,4 +116,4 @@ _Output SizeT pmmi_used_frames(Void) {
   return Detail::kPmmUsed;
 }
 
-}  // namespace Ne::Kernel::HAL
+} // namespace Ne::Kernel::HAL

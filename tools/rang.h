@@ -17,15 +17,15 @@
 #elif defined(OS_WIN)
 
 #if defined(_WIN32_WINNT) && (_WIN32_WINNT < 0x0600)
-#error \
+#error                                                                                             \
     "Please include rang.hpp before any windows system headers or set _WIN32_WINNT at least to _WIN32_WINNT_VISTA"
 #elif !defined(_WIN32_WINNT)
 #define _WIN32_WINNT _WIN32_WINNT_VISTA
 #endif
 
 #include <io.h>
-#include <windows.h>
 #include <memory>
+#include <windows.h>
 
 // Only defined in windows 10 onwards, redefining in lower windows since it
 // doesn't gets used in lower versions
@@ -107,17 +107,17 @@ enum class bgB {
   gray    = 107
 };
 
-enum class control {  // Behaviour of rang function calls
-  Off   = 0,          // toggle off rang style/color calls
-  Auto  = 1,          // (Default) autodect terminal and colorize if needed
-  Force = 2           // force ansi color output to non terminal streams
+enum class control { // Behaviour of rang function calls
+  Off   = 0,         // toggle off rang style/color calls
+  Auto  = 1,         // (Default) autodect terminal and colorize if needed
+  Force = 2          // force ansi color output to non terminal streams
 };
 // Use rang::setControlMode to set rang control mode
 
-enum class winTerm {  // Windows Terminal Mode
-  Auto   = 0,         // (Default) automatically detects wheter Ansi or Native API
-  Ansi   = 1,         // Force use Ansi API
-  Native = 2          // Force use Native API
+enum class winTerm { // Windows Terminal Mode
+  Auto   = 0,        // (Default) automatically detects wheter Ansi or Native API
+  Ansi   = 1,        // Force use Ansi API
+  Native = 2         // Force use Native API
 };
 // Use rang::setWinTermMode to explicitly set terminal API for Windows
 // Calling rang::setWinTermMode have no effect on other OS
@@ -240,16 +240,16 @@ namespace rang_implementation {
 
 #ifdef OS_WIN
 
-  struct SGR {          // Select Graphic Rendition parameters for Windows console
-    BYTE    fgColor;    // foreground color (0-15) lower 3 rgb bits + intense bit
-    BYTE    bgColor;    // background color (0-15) lower 3 rgb bits + intense bit
-    BYTE    bold;       // emulated as FOREGROUND_INTENSITY bit
-    BYTE    underline;  // emulated as BACKGROUND_INTENSITY bit
-    BOOLEAN inverse;    // swap foreground/bold & background/underline
-    BOOLEAN conceal;    // set foreground/bold to background/underline
+  struct SGR {         // Select Graphic Rendition parameters for Windows console
+    BYTE    fgColor;   // foreground color (0-15) lower 3 rgb bits + intense bit
+    BYTE    bgColor;   // background color (0-15) lower 3 rgb bits + intense bit
+    BYTE    bold;      // emulated as FOREGROUND_INTENSITY bit
+    BYTE    underline; // emulated as BACKGROUND_INTENSITY bit
+    BOOLEAN inverse;   // swap foreground/bold & background/underline
+    BOOLEAN conceal;   // set foreground/bold to background/underline
   };
 
-  enum class AttrColor : BYTE {  // Color attributes for console screen buffer
+  enum class AttrColor : BYTE { // Color attributes for console screen buffer
     black   = 0,
     red     = 4,
     green   = 2,
@@ -350,24 +350,24 @@ namespace rang_implementation {
 
   inline void setWinSGR(rang::style style, SGR& state) noexcept {
     switch (style) {
-      case rang::style::reset:
-        state = defaultState();
-        break;
-      case rang::style::bold:
-        state.bold = FOREGROUND_INTENSITY;
-        break;
-      case rang::style::underline:
-      case rang::style::blink:
-        state.underline = BACKGROUND_INTENSITY;
-        break;
-      case rang::style::reversed:
-        state.inverse = TRUE;
-        break;
-      case rang::style::conceal:
-        state.conceal = TRUE;
-        break;
-      default:
-        break;
+    case rang::style::reset:
+      state = defaultState();
+      break;
+    case rang::style::bold:
+      state.bold = FOREGROUND_INTENSITY;
+      break;
+    case rang::style::underline:
+    case rang::style::blink:
+      state.underline = BACKGROUND_INTENSITY;
+      break;
+    case rang::style::reversed:
+      state.inverse = TRUE;
+      break;
+    case rang::style::conceal:
+      state.conceal = TRUE;
+      break;
+    default:
+      break;
     }
   }
 
@@ -396,13 +396,11 @@ namespace rang_implementation {
     return attrib;
   }
 
-  template <typename T>
-  inline void setWinColorAnsi(std::ostream& os, T const value) {
+  template <typename T> inline void setWinColorAnsi(std::ostream& os, T const value) {
     os << "\033[" << static_cast<int>(value) << "m";
   }
 
-  template <typename T>
-  inline void setWinColorNative(std::ostream& os, T const value) {
+  template <typename T> inline void setWinColorNative(std::ostream& os, T const value) {
     const HANDLE h = getConsoleHandle(os.rdbuf());
     if (h != INVALID_HANDLE_VALUE) {
       setWinSGR(value, current_state());
@@ -412,8 +410,7 @@ namespace rang_implementation {
     }
   }
 
-  template <typename T>
-  inline enableStd<T> setColor(std::ostream& os, T const value) {
+  template <typename T> inline enableStd<T> setColor(std::ostream& os, T const value) {
     if (winTermMode() == winTerm::Auto) {
       if (supportsAnsi(os.rdbuf())) {
         setWinColorAnsi(os, value);
@@ -428,25 +425,24 @@ namespace rang_implementation {
     return os;
   }
 #else
-  template <typename T>
-  inline enableStd<T> setColor(std::ostream& os, T const value) {
+  template <typename T> inline enableStd<T> setColor(std::ostream& os, T const value) {
     return os << "\033[" << static_cast<int>(value) << "m";
   }
 #endif
-}  // namespace rang_implementation
+} // namespace rang_implementation
 
 template <typename T>
 inline rang_implementation::enableStd<T> operator<<(std::ostream& os, const T value) {
   const control option = rang_implementation::controlMode();
   switch (option) {
-    case control::Auto:
-      return rang_implementation::supportsColor() && rang_implementation::isTerminal(os.rdbuf())
-                 ? rang_implementation::setColor(os, value)
-                 : os;
-    case control::Force:
-      return rang_implementation::setColor(os, value);
-    default:
-      return os;
+  case control::Auto:
+    return rang_implementation::supportsColor() && rang_implementation::isTerminal(os.rdbuf())
+               ? rang_implementation::setColor(os, value)
+               : os;
+  case control::Force:
+    return rang_implementation::setColor(os, value);
+  default:
+    return os;
   }
 }
 
@@ -458,7 +454,7 @@ inline void setControlMode(const control value) noexcept {
   rang_implementation::controlMode() = value;
 }
 
-}  // namespace rang
+} // namespace rang
 
 #undef OS_LINUX
 #undef OS_WIN

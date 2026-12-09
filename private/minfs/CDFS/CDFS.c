@@ -8,8 +8,7 @@
 /// @note Output file name is cdfs.exe
 
 DDK_EXTERN void KDriverMain(void) {
-  if (ke_call_dispatch("_HalIsCdfsDrvInstalled", 0, NULL, 0))
-    return;
+  if (ke_call_dispatch("_HalIsCdfsDrvInstalled", 0, NULL, 0)) return;
 
   ke_call_dispatch("_HalCdfsDrvInstall", 0, NULL, 0);
 }

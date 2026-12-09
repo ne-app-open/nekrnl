@@ -14,15 +14,14 @@ IMPORT_C struct JAIL* JailGetCurrent(Void) {
 #endif
 
   if (!ptr) return nullptr;
-  if (((JAIL*)ptr)->fClient == 0) return nullptr;
-  if (((JAIL*)ptr)->fACL == 0) return nullptr;
-  if (((JAIL*)ptr)->fJailHash == 0) return nullptr;
+  if (((JAIL*) ptr)->fClient == 0) return nullptr;
+  if (((JAIL*) ptr)->fACL == 0) return nullptr;
+  if (((JAIL*) ptr)->fJailHash == 0) return nullptr;
 
   return (struct JAIL*) ptr;
 }
 
-IMPORT_C Void JailSetCurrent(struct JAIL* ptr)
-{
+IMPORT_C Void JailSetCurrent(struct JAIL* ptr) {
   if (!ptr) return;
 
   if (ptr->fClient == 0) return;
@@ -31,8 +30,7 @@ IMPORT_C Void JailSetCurrent(struct JAIL* ptr)
 
   auto ret = nesys_syscall_arg_2(SYSCALL_HASH("_JailSetCurrentExe"), ptr);
 
-  if (!ret)
-    nesys_syscall_arg_1(nesys_hash_64("_JailTriggerHardError"));
+  if (!ret) nesys_syscall_arg_1(nesys_hash_64("_JailTriggerHardError"));
 }
 
 // EOF

@@ -3,25 +3,25 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE file)
 // Official repository: https://github.com/ne-foss/ne-kernel
 
-#include <basehost/HostKit/Foundation.h>
 #include <SystemKit/Err.h>
 #include <SystemKit/Syscall.h>
+#include <basehost/HostKit/Foundation.h>
 
 /// @note This called by _NeMain from its own runtime.
 IMPORT_C SInt32 launch_startup_fn(Void) {
   /// start the LaunchHelpers.fwrk service, and make the launcher scheduable too (via mgmt.launch)
   UInt32* ret = static_cast<UInt32*>(::nesys_syscall_arg_1(
-      ::nesys_hash_64("__ne_register_rpc_service")));  // Register service based on program data.
+      ::nesys_hash_64("__ne_register_rpc_service"))); // Register service based on program data.
 
   if (ret) {
     switch (*ret) {
-      case kErrorSuccess: {
-        ret = static_cast<UInt32*>(::nesys_syscall_arg_1(::nesys_hash_64(
-            "__ne_attach_rpc_service")));  // Attach this program as the service process.
-        return *ret;
-      }
-      default:
-        break;
+    case kErrorSuccess: {
+      ret = static_cast<UInt32*>(::nesys_syscall_arg_1(::nesys_hash_64(
+          "__ne_attach_rpc_service"))); // Attach this program as the service process.
+      return *ret;
+    }
+    default:
+      break;
     }
   }
 

@@ -11,8 +11,7 @@
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-SizeT Boot::BCopyMem(CharacterTypeUTF16* dest, CharacterTypeUTF16* src,
-                             const SizeT len) {
+SizeT Boot::BCopyMem(CharacterTypeUTF16* dest, CharacterTypeUTF16* src, const SizeT len) {
   if (!dest || !src) return 0;
 
   SizeT index = 0UL;
@@ -36,8 +35,7 @@ SizeT Boot::BStrLen(const CharacterTypeUTF16* ptr) {
   return cnt;
 }
 
-SizeT Boot::BSetMem(CharacterTypeUTF16* src, const CharacterTypeUTF16 byte,
-                            const SizeT len) {
+SizeT Boot::BSetMem(CharacterTypeUTF16* src, const CharacterTypeUTF16 byte, const SizeT len) {
   if (!src) return 0;
 
   SizeT cnt = 0UL;
@@ -54,8 +52,7 @@ SizeT Boot::BSetMem(CharacterTypeUTF16* src, const CharacterTypeUTF16 byte,
   return cnt;
 }
 
-SizeT Boot::BSetMem(CharacterTypeASCII* src, const CharacterTypeASCII byte,
-                            const SizeT len) {
+SizeT Boot::BSetMem(CharacterTypeASCII* src, const CharacterTypeASCII byte, const SizeT len) {
   if (!src) return 0;
 
   SizeT cnt = 0UL;

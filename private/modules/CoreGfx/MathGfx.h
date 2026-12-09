@@ -27,6 +27,6 @@ inline fb_real_t fb_math_lerp(const fb_real_t& to, const fb_real_t& from, const 
   return (from) + (to - from) * stat;
 }
 
-}  // namespace UI
+} // namespace UI
 
 #endif

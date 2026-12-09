@@ -44,8 +44,7 @@ inline SizeT rt_hash_seed(const Char* seed, UInt32 mul) {
 /// @param base the base address.
 /// @param reg the register.
 /// @param value the write to write on it.
-template <typename DataKind>
-inline Void ke_dma_write(UIntPtr base, DataKind reg, DataKind value) {
+template <typename DataKind> inline Void ke_dma_write(UIntPtr base, DataKind reg, DataKind value) {
   *(volatile DataKind*) (base + reg) = value;
 }
 
@@ -53,8 +52,7 @@ inline Void ke_dma_write(UIntPtr base, DataKind reg, DataKind value) {
 /// @param base base address
 /// @param reg the register.
 /// @return the value inside the register.
-template <typename DataKind>
-inline UInt32 ke_dma_read(UIntPtr base, DataKind reg) {
+template <typename DataKind> inline UInt32 ke_dma_read(UIntPtr base, DataKind reg) {
   return *(volatile DataKind*) (base + reg);
 }
 
@@ -64,16 +62,16 @@ namespace HAL {
   /// @param ptr argument to verify.
   /// @param whether successful or not.
   auto mm_is_bitmap(VoidPtr ptr) -> Bool;
-}  // namespace HAL
-}  // namespace Ne::Kernel
+} // namespace HAL
+} // namespace Ne::Kernel
 
 using rt_syscall_proc = Ne::Kernel::VoidPtr (*)(Ne::Kernel::VoidPtr);
 
 /// @brief System Call Dispatch.
 struct HAL_DISPATCH_ENTRY final {
-  Ne::Kernel::UInt64  fHash;
-  Ne::Kernel::Bool    fHooked;
-  rt_syscall_proc fProc;
+  Ne::Kernel::UInt64 fHash;
+  Ne::Kernel::Bool   fHooked;
+  rt_syscall_proc    fProc;
 
   BOOL IsKernCall() { return NO; }
   BOOL IsSysCall() { return YES; }
@@ -81,13 +79,14 @@ struct HAL_DISPATCH_ENTRY final {
   operator bool() { return fHooked; }
 };
 
-using rt_kerncall_proc = Ne::Kernel::Void (*)(Ne::Kernel::SizeT, Ne::Kernel::VoidPtr, Ne::Kernel::SizeT);
+using rt_kerncall_proc = Ne::Kernel::Void (*)(Ne::Kernel::SizeT, Ne::Kernel::VoidPtr,
+                                              Ne::Kernel::SizeT);
 
 /// @brief Ne::Kernel Call Dispatch.
 struct HAL_KERNEL_DISPATCH_ENTRY final {
-  Ne::Kernel::UInt64   fHash;
-  Ne::Kernel::Bool     fHooked;
-  rt_kerncall_proc fProc;
+  Ne::Kernel::UInt64 fHash;
+  Ne::Kernel::Bool   fHooked;
+  rt_kerncall_proc   fProc;
 
   BOOL IsKernCall() { return YES; }
   BOOL IsSysCall() { return NO; }
@@ -165,7 +164,7 @@ inline Ne::Kernel::SSizeT ke_install_kerncall(const Ne::Kernel::Char* name, rt_k
 
 inline Ne::Kernel::VoidPtr kKernelVM = nullptr;
 
-#endif  // __NE_VIRTUAL_MEMORY_SUPPORT__
+#endif // __NE_VIRTUAL_MEMORY_SUPPORT__
 
 inline Ne::Kernel::SizeT kBitMapCursor = 0UL;
 

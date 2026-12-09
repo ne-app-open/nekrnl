@@ -10,8 +10,8 @@
 
 namespace Ne::Kernel {
 NE_API UInt32 ke_calculate_crc32(const VoidPtr crc, Int32 len);
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // !NEKIT_CRC32_H
+#endif // !NEKIT_CRC32_H
 
 // EOF

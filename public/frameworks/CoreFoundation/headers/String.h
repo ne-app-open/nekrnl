@@ -17,7 +17,7 @@ class CFStringBuilder;
 /// @brief CFString class for string manipulations.
 /// ================================================================================
 class CFString _FINAL CF_OBJECT {
- public:
+public:
   CFString() = delete;
 
   explicit CFString(const SizeT sz);
@@ -29,7 +29,7 @@ class CFString _FINAL CF_OBJECT {
 
   LIBSYS_COPY_DELETE(CFString);
 
- private:
+private:
   Char* mStr{nullptr};
 };
 
@@ -37,7 +37,7 @@ class CFString _FINAL CF_OBJECT {
 /// @brief CFStringBuilder class for string manipulations.
 /// ================================================================================
 class CFStringBuilder final {
- public:
+public:
   static CFRef<CFString> Construct(const Char*);
   static const Char*     FromBool(const Char*, BOOL);
   static const Char*     Format(const Char*, const Char*);
@@ -45,6 +45,6 @@ class CFStringBuilder final {
   static BOOL Equals(const Char, const Char*);
   static BOOL Equals(const Char*, const Char*);
 };
-}  // namespace CF
+} // namespace CF
 
 #endif

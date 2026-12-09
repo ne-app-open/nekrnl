@@ -26,4 +26,4 @@ Iterator::~Iterator() {}
 Ref<PCI::Device> Iterator::operator[](const Size& at) {
   return fDevices[at];
 }
-}  // namespace Ne::Kernel::PCI
+} // namespace Ne::Kernel::PCI

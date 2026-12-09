@@ -16,6 +16,6 @@ class UserProcessScheduler;
 class IDylibObject;
 class UserProcess;
 class KernelTask;
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

@@ -11,13 +11,12 @@
 #define kDriveSectorSizeOptical (2048U)
 
 namespace Ne::Kernel {
-template <typename T>
-class IDevice;
+template <typename T> class IDevice;
 
 class NVMEDeviceInterface;
 class AHCIDeviceInterface;
 class ATADeviceInterface;
 class SCSIDeviceInterface;
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

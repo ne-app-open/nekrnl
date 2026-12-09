@@ -63,20 +63,20 @@ EXTERN_C Int32 mm_map_page(VoidPtr virtual_address, VoidPtr physical_address, UI
   l3_table[l3_idx] = (reinterpret_cast<UInt64>(physical_address) & ~0xFFFUL) | flags;
 
   switch (level) {
-    case 2: {
-      l3_table[l3_idx] = (reinterpret_cast<UInt64>(physical_address) & ~0xFFFUL) | flags;
-      return kErrorSuccess;
-    }
-    case 1: {
-      l1_table[l1_idx] = (reinterpret_cast<UInt64>(physical_address) & ~0xFFFUL) | flags;
-      return kErrorSuccess;
-    }
-    case 0: {
-      l1_table[l1_idx] = (reinterpret_cast<UInt64>(physical_address) & ~0xFFFUL) | flags;
-      return kErrorSuccess;
-    }
+  case 2: {
+    l3_table[l3_idx] = (reinterpret_cast<UInt64>(physical_address) & ~0xFFFUL) | flags;
+    return kErrorSuccess;
+  }
+  case 1: {
+    l1_table[l1_idx] = (reinterpret_cast<UInt64>(physical_address) & ~0xFFFUL) | flags;
+    return kErrorSuccess;
+  }
+  case 0: {
+    l1_table[l1_idx] = (reinterpret_cast<UInt64>(physical_address) & ~0xFFFUL) | flags;
+    return kErrorSuccess;
+  }
   }
 
   return kErrorInvalidData;
 }
-}  // namespace Ne::Kernel::HAL
+} // namespace Ne::Kernel::HAL

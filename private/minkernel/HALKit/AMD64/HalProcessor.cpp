@@ -13,7 +13,7 @@
 
 namespace Ne::Kernel::HAL {
 inline Bool hal_has_msr() {
-  static UInt32 eax, unused, edx;  // eax, edx
+  static UInt32 eax, unused, edx; // eax, edx
 
   __get_cpuid(1, &eax, &unused, &unused, &edx);
 
@@ -82,4 +82,4 @@ Void rt_cld() {
 Void rt_std() {
   asm volatile("std");
 }
-}  // namespace Ne::Kernel::HAL
+} // namespace Ne::Kernel::HAL

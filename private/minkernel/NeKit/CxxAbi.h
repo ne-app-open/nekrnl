@@ -24,6 +24,6 @@ namespace cxxabiv1 {
 typedef Ne::Kernel::SizeT* __guard;
 }
 
-#endif  // !__NECTAR__
+#endif // !__NECTAR__
 
 #endif

@@ -29,8 +29,7 @@ inline rt_signal_kind sig_generate_unique() {
 }
 
 /// @brief Checks if the signal matches the seed (user_seed or kernel_seed)
-template <SizeT Seed>
-inline BOOL sig_matches_seed(const rt_signal_kind& sig) {
+template <SizeT Seed> inline BOOL sig_matches_seed(const rt_signal_kind& sig) {
   return (sig & 0xFF000000) == (Seed & 0xFF000000);
 }
 
@@ -39,6 +38,6 @@ inline BOOL sig_validate_unique(const rt_signal_kind& sig) {
   return sig > SIGBAD && sig > SIGDTCH;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

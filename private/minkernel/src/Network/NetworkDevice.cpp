@@ -25,4 +25,4 @@ Boolean NetworkDevice::Name(const Char* name) {
   return YES;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

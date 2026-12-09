@@ -7,4 +7,4 @@
 
 namespace Ne::Kernel {
 /// @note Leave it empty for now.
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

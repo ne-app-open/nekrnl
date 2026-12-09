@@ -50,8 +50,7 @@ Size urt_string_len(const Utf8Char* str);
 /// @brief OpenEncoding API
 /// =========================================================== ///
 
-template <typename CharType = Char>
-inline constexpr SizeT oe_string_len(const CharType* str) {
+template <typename CharType = Char> inline constexpr SizeT oe_string_len(const CharType* str) {
   if (!str) return 0;
 
 #if __cplusplus == 202302L
@@ -69,6 +68,6 @@ inline constexpr SizeT oe_string_len(const CharType* str) {
   return len;
 #endif
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

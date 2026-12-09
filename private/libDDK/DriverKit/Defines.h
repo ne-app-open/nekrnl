@@ -32,7 +32,7 @@
 #define NULL ((void*) 0)
 #endif
 #define DDK_FINAL
-#endif  // defined(__cplusplus)
+#endif // defined(__cplusplus)
 
 #ifndef __DDK__
 #undef DDK_EXTERN
@@ -47,6 +47,6 @@
 
 #ifndef __NEOSKRNL__
 #error !!! Do not include header in EL0/Ring 3 mode !!!
-#endif  // __NEOSKRNL__
+#endif // __NEOSKRNL__
 
 #endif

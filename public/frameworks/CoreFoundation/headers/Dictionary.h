@@ -11,9 +11,8 @@
 namespace CF {
 
 /// @brief The following class makes a dictionary of values, based on their keys.
-template <class Key, class Value>
-class CFDictionary _FINAL {
- public:
+template <class Key, class Value> class CFDictionary _FINAL {
+public:
   explicit CFDictionary() = default;
   ~CFDictionary()         = default;
 
@@ -29,18 +28,16 @@ class CFDictionary _FINAL {
 
   operator bool() { return !this->Empty(); }
 
- private:
+private:
   SizeT fCount{0UL};
 };
 
-template <typename KeyType, typename ValueType>
-inline auto make_dict() {
+template <typename KeyType, typename ValueType> inline auto make_dict() {
   return CFDictionary<KeyType, ValueType>{};
 }
 
-template <typename K, V>
-using CFDict = CFDictionary<K, V>;
+template <typename K, V> using CFDict = CFDictionary<K, V>;
 
-}  // namespace CF
+} // namespace CF
 
 #endif

@@ -19,19 +19,19 @@
 
 namespace Ne::Kernel {
 typedef struct USBCommandRegister final {
-  UInt8 mReserved[8];  // Reserved
-  UInt8 mMaxPacket;    //  	0 = Max packet size 32 bits 1 = Max packet size 64 bits
+  UInt8 mReserved[8]; // Reserved
+  UInt8 mMaxPacket;   //  	0 = Max packet size 32 bits 1 = Max packet size 64 bits
   UInt8 mConfigure;
   UInt8 mSoftwareDebug;
   UInt8 mGlobalResume;
   UInt8 mGlobalSuspend;
   UInt8 mHostCtrlReset;
-  UInt8 mRun;  //  	1 = Controller execute frame list entries
+  UInt8 mRun; //  	1 = Controller execute frame list entries
 } USBCommandRegister;
 
 typedef struct USBStatusRegister final {
-  UInt8 mReserved[8];  // Reserved
-  UInt8 mHalted;       //  1 = bit 0 in CMD is zero 0 = bit 0 in CMD is 1
+  UInt8 mReserved[8]; // Reserved
+  UInt8 mHalted;      //  1 = bit 0 in CMD is zero 0 = bit 0 in CMD is 1
   UInt8 mProcessError;
   UInt8 mSystemError;
   UInt8 mResumeDetected;
@@ -40,11 +40,11 @@ typedef struct USBStatusRegister final {
 } USBStatusRegister;
 
 typedef struct USBInterruptEnableRegister final {
-  UInt8 mReserved[4];  // Reserved
-  UInt8 mShortPacket;  //  1=Enable interrupt 0=Disable interrupt
-  UInt8 mComplete;     //  1=Enable interrupt 0=Disable interrupt
-  UInt8 mResume;       //  1=Enable interrupt 0=Disable interrupt
-  UInt8 mTimeoutCRC;   //  1=Enable interrupt 0=Disable interrupt
+  UInt8 mReserved[4]; // Reserved
+  UInt8 mShortPacket; //  1=Enable interrupt 0=Disable interrupt
+  UInt8 mComplete;    //  1=Enable interrupt 0=Disable interrupt
+  UInt8 mResume;      //  1=Enable interrupt 0=Disable interrupt
+  UInt8 mTimeoutCRC;  //  1=Enable interrupt 0=Disable interrupt
 } USBInterruptEnableRegister;
 
 /*
@@ -55,6 +55,6 @@ typedef struct USBInterruptEnableRegister final {
   32-bit physical adress of Frame List. Remember that first 12 bytes are
    always 0. The Frame List must contain 1024 entries.
 */
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

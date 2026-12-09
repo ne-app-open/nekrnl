@@ -68,4 +68,4 @@ DMAWrapper& DMAWrapper::operator=(voidPtr Ptr) {
   this->fAddress = Ptr;
   return *this;
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

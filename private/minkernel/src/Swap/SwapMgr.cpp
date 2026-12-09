@@ -26,6 +26,6 @@ EXTERN_C Bool smmi_swap_disk_is32bit(const struct SwapDiskHdr* hdr) {
   return hdr->fVirtualAddress > 0 && hdr->fBlobSz < gib_cast(4);
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 // EOF

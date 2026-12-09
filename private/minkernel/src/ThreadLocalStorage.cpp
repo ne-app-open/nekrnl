@@ -25,7 +25,7 @@ namespace Ne::Kernel {
 
 Boolean tlsi_check_tib(THREAD_INFORMATION_BLOCK* tib_ptr) {
   MUST_PASS(tib_ptr);
-  
+
   if (!tib_ptr) return false;
 
   return tib_ptr->Cookie[kCookieMag0Idx] == kCookieMag0 &&
@@ -33,7 +33,7 @@ Boolean tlsi_check_tib(THREAD_INFORMATION_BLOCK* tib_ptr) {
          tib_ptr->Cookie[kCookieMag2Idx] == kCookieMag2;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 /**
  * @brief Implementation of the TLS check.

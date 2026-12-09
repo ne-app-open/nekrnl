@@ -12,24 +12,20 @@
 #include <NeKit/Ref.h>
 
 namespace Ne::Kernel {
-template <typename T>
-class OwnPtr;
+template <typename T> class OwnPtr;
 
-template <typename T>
-class NonNullRefPtr;
+template <typename T> class NonNullRefPtr;
 
-template <typename T>
-class OwnPtr final {
- public:
+template <typename T> class OwnPtr final {
+public:
   OwnPtr() : fCls(nullptr) {}
   ~OwnPtr() { this->Reset(); }
 
   NE_COPY_DEFAULT(OwnPtr)
   NE_MOVE_DEFAULT(OwnPtr)
 
- public:
-  template <typename... Args>
-  bool New(Args&&... arg) {
+public:
+  template <typename... Args> bool New(Args&&... arg) {
     if (fCls) {
       return false;
     }
@@ -51,20 +47,18 @@ class OwnPtr final {
 
   explicit operator bool() { return fCls; }
 
- private:
+private:
   T* fCls{nullptr};
 };
 
-template <typename T>
-using OwnOr = ErrorOr<OwnPtr<T>>;
+template <typename T> using OwnOr = ErrorOr<OwnPtr<T>>;
 
-template <typename T, typename... Args>
-inline OwnPtr<T> make_ptr(Args&&... args) {
+template <typename T, typename... Args> inline OwnPtr<T> make_ptr(Args&&... args) {
   OwnPtr<T> ret;
   ret.template New<Args...>(forward(args)...);
 
   return ret;
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

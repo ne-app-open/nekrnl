@@ -21,23 +21,23 @@ using GPUFlags        = UInt32;
 /// @details This class is used to send and receive data from the framebuffer device.
 /// @note The class is derived from the IDevice class.
 class GPUDeviceInterface NE_DEVICE<VoidPtr> {
- public:
+public:
   GPUDeviceInterface(void (*out)(IDevice* self, GPUDeviceInterface* out),
                      void (*in)(IDevice* self, GPUDeviceInterface* in));
 
   virtual ~GPUDeviceInterface() override;
 
- public:
+public:
   GPUDeviceInterface& operator=(const GPUDeviceInterface&) = default;
   GPUDeviceInterface(const GPUDeviceInterface&)            = default;
   const Char* Name() const override;
 
- public:
+public:
   GPUDeviceInterface& operator<<(VoidPtr dat) override;
   GPUDeviceInterface& operator>>(VoidPtr dat) override;
 };
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif
 

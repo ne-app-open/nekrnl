@@ -6,8 +6,7 @@
 #ifndef NEKIT_VARIANT_INL
 #define NEKIT_VARIANT_INL
 
-template <typename T>
-inline T* Ne::Kernel::Variant::As() {
+template <typename T> inline T* Ne::Kernel::Variant::As() {
   return reinterpret_cast<T*>(fPtr);
 }
 

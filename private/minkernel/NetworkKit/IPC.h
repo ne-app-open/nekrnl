@@ -62,8 +62,8 @@ enum {
 };
 
 typedef struct IPC_MSG final {
-  UInt32   IpcHeaderMagic;  // cRemoteHeaderMagic
-  UInt8    IpcEndianess;    // 0 : LE, 1 : BE
+  UInt32   IpcHeaderMagic; // cRemoteHeaderMagic
+  UInt8    IpcEndianess;   // 0 : LE, 1 : BE
   SizeT    IpcPacketSize;
   IPC_ADDR IpcFrom;
   IPC_ADDR IpcTo;
@@ -92,6 +92,6 @@ Ref<Int64> ipc_write_to_file(FileStreamASCII& fs, ErrorOrAny dat, SizeT& len);
 
 /// @brief Read from IPC swap file
 ErrorOrAny ipc_read_from_file(FileStreamASCII& fs, SizeT& len);
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // NETWORKKIT_IPC_H
+#endif // NETWORKKIT_IPC_H

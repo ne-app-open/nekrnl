@@ -8,7 +8,7 @@
 #include <StorageKit/PRDT.h>
 
 namespace Ne::Kernel {
-  
+
 /***********************************************************************************/
 /// @brief constructs a new PRD.
 /// @param prd PRD reference.
@@ -16,10 +16,10 @@ namespace Ne::Kernel {
 /***********************************************************************************/
 Void sk_construct_prdt(Ref<PRDT>& prd) {
   if (!prd.Leak().fSectorCount) return;
-  
+
   prd.Leak().fPhysAddress = 0x0;
   prd.Leak().fSectorCount = 0x0;
   prd.Leak().fEndBit      = 0x0;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

@@ -20,6 +20,6 @@ namespace HostKit {
 using AnyRef    = CF::CFRef<VoidPtr>;
 using StatusRef = CF::CFRef<SInt32>;
 
-}  // namespace HostKit
+} // namespace HostKit
 
 #endif

@@ -126,8 +126,8 @@ enum {
 
 #if defined(__ATA_PIO__) || defined(__ATA_DMA__)
 
-Ne::Kernel::Boolean drv_std_init(Ne::Kernel::UInt16 in_bus, Ne::Kernel::UInt8 drive, Ne::Kernel::UInt16& out_bus,
-                             Ne::Kernel::UInt8& out_master);
+Ne::Kernel::Boolean drv_std_init(Ne::Kernel::UInt16 in_bus, Ne::Kernel::UInt8 drive,
+                                 Ne::Kernel::UInt16& out_bus, Ne::Kernel::UInt8& out_master);
 
 Ne::Kernel::Boolean drv_std_detected(Ne::Kernel::Void);
 
@@ -135,11 +135,13 @@ Ne::Kernel::Void drv_std_select(Ne::Kernel::UInt16 bus);
 
 Ne::Kernel::Boolean drv_std_wait_io(Ne::Kernel::UInt16 io);
 
-Ne::Kernel::Void drv_std_read(Ne::Kernel::UInt64 lba, Ne::Kernel::UInt16 io, Ne::Kernel::UInt8 is_master,
-                          Ne::Kernel::Char* buf, Ne::Kernel::SizeT sec_sz, Ne::Kernel::SizeT buf_sz);
+Ne::Kernel::Void drv_std_read(Ne::Kernel::UInt64 lba, Ne::Kernel::UInt16 io,
+                              Ne::Kernel::UInt8 is_master, Ne::Kernel::Char* buf,
+                              Ne::Kernel::SizeT sec_sz, Ne::Kernel::SizeT buf_sz);
 
-Ne::Kernel::Void drv_std_write(Ne::Kernel::UInt64 lba, Ne::Kernel::UInt16 io, Ne::Kernel::UInt8 is_master,
-                           Ne::Kernel::Char* buf, Ne::Kernel::SizeT sec_sz, Ne::Kernel::SizeT buf_sz);
+Ne::Kernel::Void drv_std_write(Ne::Kernel::UInt64 lba, Ne::Kernel::UInt16 io,
+                               Ne::Kernel::UInt8 is_master, Ne::Kernel::Char* buf,
+                               Ne::Kernel::SizeT sec_sz, Ne::Kernel::SizeT buf_sz);
 
 /// @brief get sector count.
 Ne::Kernel::SizeT drv_std_get_sector_count();
@@ -147,6 +149,6 @@ Ne::Kernel::SizeT drv_std_get_sector_count();
 /// @brief get device size.
 Ne::Kernel::SizeT drv_std_get_size();
 
-#endif  // ifdef __NEOSKRNL__
+#endif // ifdef __NEOSKRNL__
 
 #endif

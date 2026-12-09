@@ -20,9 +20,9 @@
 #error !!! Ne.app NeKernel compiles with C++20 as of December 4, 2025 !!!
 #endif
 
-#define NE_ICODEC \
-  final:          \
-  public          \
+#define NE_ICODEC                                                                                  \
+  final:                                                                                           \
+  public                                                                                           \
   ::Ne::Kernel::ICodec
 
 /// @brief The **NeKernel** namespace.
@@ -89,7 +89,7 @@ using Any  = void*;
 using Lba = UInt64;
 
 using Char16 = char16_t;
-using Char8 = char8_t;
+using Char8  = char8_t;
 
 enum struct Endian : UInt8 {
   kEndianInvalid,
@@ -103,8 +103,7 @@ enum struct Endian : UInt8 {
 /// @tparam Args the object type.
 /// @param arg the object.
 /// @return object's rvalue
-template <typename Args>
-inline Args&& forward(Args& arg) {
+template <typename Args> inline Args&& forward(Args& arg) {
   return static_cast<Args&&>(arg);
 }
 
@@ -112,8 +111,7 @@ inline Args&& forward(Args& arg) {
 /// @tparam Args the object type.
 /// @param arg the object.
 /// @return object's rvalue
-template <typename Args>
-inline Args&& move(Args&& arg) {
+template <typename Args> inline Args&& move(Args&& arg) {
   return static_cast<Args&&>(arg);
 }
 
@@ -130,20 +128,19 @@ concept IsNotSerializable = requires() {
 /// @brief Encoding interface, used as a proxy to convert T to Char*
 /// Used to cast A to B or B to A.
 class ICodec {
- public:
+public:
   explicit ICodec() = default;
   virtual ~ICodec() = default;
 
   ICodec& operator=(const ICodec&) = default;
   ICodec(const ICodec&)            = default;
 
- public:
+public:
   /// @brief Convert type to bytes.
   /// @tparam T the type.
   /// @param type (a1) the data.
   /// @return a1 as Char*
-  template <typename T>
-  const Char* AsBytes(T type) {
+  template <typename T> const Char* AsBytes(T type) {
     NE_UNUSED(type);
     return nullptr;
   }
@@ -152,8 +149,7 @@ class ICodec {
   /// @tparam T the type to convert.
   /// @param type (a1) the data.
   /// @return a1 as Char*
-  template <typename OutputClass, typename FactoryClass>
-  OutputClass* Construct(Char* type) {
+  template <typename OutputClass, typename FactoryClass> OutputClass* Construct(Char* type) {
     return FactoryClass{}.template From<OutputClass>(type);
   }
 
@@ -163,13 +159,11 @@ class ICodec {
   /// @tparam RetType the result class.
   /// @param type the class to cast.
   /// @return the class as Y.
-  template <IsSerializable Concept, typename RetType>
-  RetType As(Concept& type) {
+  template <IsSerializable Concept, typename RetType> RetType As(Concept& type) {
     return type.template As<RetType>();
   }
 
-  template <IsNotSerializable Concept>
-  Void As(Concept& type) {
+  template <IsNotSerializable Concept> Void As(Concept& type) {
     static_assert(type, "Concept is not serializable.");
   }
 };
@@ -177,7 +171,7 @@ class ICodec {
 /// \brief Scheduler interface, represents a scheduler object.
 /// @note This is used to schedule tasks, such as threads, drivers, user threads, etc.
 class ISchedulable {
- public:
+public:
   explicit ISchedulable() = default;
   virtual ~ISchedulable() = default;
 
@@ -192,11 +186,9 @@ class ISchedulable {
 
   /// @brief Is this object offloading to another CPU?
   virtual Bool HasMP() { return NO; }
-  
 };
 
-template <class Type>
-struct FalseResult final {
+template <class Type> struct FalseResult final {
   using ResultType    = Type;
   using ResultTypeRef = ResultType&;
   using TypeRef       = ResultTypeRef;
@@ -206,8 +198,7 @@ struct FalseResult final {
   static constexpr bool kValue = NO;
 };
 
-template <class Type>
-struct TrueResult final {
+template <class Type> struct TrueResult final {
   using ResultType    = Type;
   using ResultTypeRef = ResultType&;
   using TypeRef       = ResultTypeRef;
@@ -217,8 +208,7 @@ struct TrueResult final {
   static constexpr bool kValue = YES;
 };
 
-template <class Type>
-struct PropertyResult final {
+template <class Type> struct PropertyResult final {
   using ResultType    = Type;
   using ResultTypeRef = ResultType&;
   using TypeRef       = ResultTypeRef;
@@ -228,6 +218,6 @@ struct PropertyResult final {
   static constexpr bool kValue = Type::kValue;
 };
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

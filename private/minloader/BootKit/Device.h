@@ -13,7 +13,7 @@
 namespace Boot {
 /// @brief Physical/Virtual device type.
 class Device {
- public:
+public:
   explicit Device() = default;
   virtual ~Device() = default;
 
@@ -33,6 +33,6 @@ class Device {
 using BootDevice    = Device;
 using NetworkDevice = Device;
 using DiskDevice    = Device;
-}  // namespace Boot
+} // namespace Boot
 
 #endif

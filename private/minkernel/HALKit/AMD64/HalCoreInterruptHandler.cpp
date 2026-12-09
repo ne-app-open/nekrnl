@@ -165,7 +165,7 @@ EXTERN_C Ne::Kernel::VoidPtr hal_system_call_enter(Ne::Kernel::UIntPtr rcx_hash,
 /// @param stack the stack pushed from assembly routine.
 /// @return nothing.
 EXTERN_C Ne::Kernel::Void hal_kernel_call_enter(Ne::Kernel::UIntPtr rcx_hash, Ne::Kernel::SizeT cnt,
-                                            Ne::Kernel::UIntPtr arg, Ne::Kernel::SizeT sz) {
+                                                Ne::Kernel::UIntPtr arg, Ne::Kernel::SizeT sz) {
   hal_idt_send_eoi(51);
 
   if (!Ne::Kernel::kRootUser) return;
