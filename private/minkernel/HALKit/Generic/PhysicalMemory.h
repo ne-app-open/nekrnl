@@ -11,11 +11,11 @@
 
 #ifdef __NE_AMD64__
 #include <HALKit/AMD64/Paging.h>
-#endif  // __NE_AMD64__
+#endif // __NE_AMD64__
 
 #ifdef __NE_ARM64__
 #include <HALKit/ARM64/Paging.h>
-#endif  // __NE_AMD64__
+#endif // __NE_AMD64__
 
 namespace Ne::Kernel::HAL {
 
@@ -34,6 +34,6 @@ _Output SizeT pmmi_free_frames(Void);
 /// @brief Frames handed out.
 _Output SizeT pmmi_used_frames(Void);
 
-}  // namespace Ne::Kernel::HAL
+} // namespace Ne::Kernel::HAL
 
 #endif /* ifndef KERNELKIT_PHYSICALMEMORY_H */

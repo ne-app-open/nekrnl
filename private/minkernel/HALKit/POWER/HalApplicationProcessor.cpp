@@ -13,7 +13,7 @@ namespace Ne::Kernel::Detail {
 STATIC void mp_hang_fn(void) {
   while (YES);
 }
-}  // namespace Ne::Kernel::Detail
+} // namespace Ne::Kernel::Detail
 
 namespace Ne::Kernel {
 /// @brief wakes up thread.
@@ -38,4 +38,4 @@ void mp_hang_thread(HAL::StackFramePtr stack) {
   hal_set_pc_to_hart(reinterpret_cast<HAL_HARDWARE_THREAD*>(stack->R15),
                      reinterpret_cast<VoidPtr>(Ne::Kernel::Detail::mp_hang_fn));
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

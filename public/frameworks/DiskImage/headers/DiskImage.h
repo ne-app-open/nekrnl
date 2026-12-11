@@ -12,7 +12,7 @@
 #define kDISectorSz (512)
 #else
 #define kDISectorSz (2048)
-#endif  // __DISK_IMAGE_CDROM__
+#endif // __DISK_IMAGE_CDROM__
 
 #define kDIMinDiskSz mib_cast(1)
 #define kDIDefaultOutputName "disk.eimg"
@@ -24,7 +24,7 @@
 #define kDIOutNameLen (256)
 
 namespace DI {
-  
+
 /// @brief Disk Image file structure.
 /// @param disk_name Disk partition name.
 /// @param sector_sz Disk sector_sz.
@@ -55,6 +55,6 @@ SInt32 DIFormatFilesystemNeFS(struct DI_DISK_IMAGE& img);
 /// @return Status code upon completion.
 SInt32 DIFormatFilesystemOpenHeFS(struct DI_DISK_IMAGE& img);
 
-}  // namespace DI
+} // namespace DI
 
 #endif

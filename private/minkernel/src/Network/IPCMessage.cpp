@@ -8,7 +8,7 @@
 #include <NetworkKit/IPC.h>
 
 namespace Ne::Kernel {
-  
+
 /***********************************************************************************/
 /// @internal internal use for IPC system only.
 /// @brief The internal sanitize function.
@@ -19,23 +19,23 @@ Bool ipc_int_sanitize_packet(IPC_MSG* pckt) {
   auto endian = RTL_ENDIAN(pckt, ((Char*) pckt)[0]);
 
   switch (endian) {
-    case Endian::kEndianBig: {
-      if (pckt->IpcEndianess == kIPCLittleEndian) goto ipc_check_failed;
+  case Endian::kEndianBig: {
+    if (pckt->IpcEndianess == kIPCLittleEndian) goto ipc_check_failed;
 
-      break;
-    }
-    case Endian::kEndianLittle: {
-      if (pckt->IpcEndianess == kIPCBigEndian) goto ipc_check_failed;
+    break;
+  }
+  case Endian::kEndianLittle: {
+    if (pckt->IpcEndianess == kIPCBigEndian) goto ipc_check_failed;
 
-      break;
-    }
-    case Endian::kEndianMixed: {
-      if (pckt->IpcEndianess == kIPCMixedEndian) goto ipc_check_failed;
+    break;
+  }
+  case Endian::kEndianMixed: {
+    if (pckt->IpcEndianess == kIPCMixedEndian) goto ipc_check_failed;
 
-      break;
-    }
-    default:
-      goto ipc_check_failed;
+    break;
+  }
+  default:
+    goto ipc_check_failed;
   }
 
   if (pckt->IpcFrom == pckt->IpcTo || pckt->IpcPacketSize < 1) {
@@ -118,8 +118,7 @@ Bool IPC_MSG::Pass(IPC_MSG* src, IPC_MSG* target) {
 
     ++target->IpcLock;
 
-    rt_copy_memory_safe(src->IpcData, target->IpcData, 
-                  src->IpcSize, target->IpcSize);
+    rt_copy_memory_safe(src->IpcData, target->IpcData, src->IpcSize, target->IpcSize);
 
     --target->IpcLock;
 
@@ -129,4 +128,4 @@ Bool IPC_MSG::Pass(IPC_MSG* src, IPC_MSG* target) {
   return No;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

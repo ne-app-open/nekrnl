@@ -33,11 +33,11 @@ class UserProcessHelper;
 /// @brief UserProcess class, holds information about the running process/thread.
 /***********************************************************************************/
 class UserProcess final {
- public:
+public:
   UserProcess();
   ~UserProcess();
 
- public:
+public:
   NE_COPY_DEFAULT(UserProcess)
 
   using TypeRef   = UserProcess&;
@@ -63,17 +63,17 @@ class UserProcess final {
   IDylibObject*      DylibDelegate{nullptr};
   SizeT              MemoryCursor{0UL};
   SizeT              MemoryLimit{kCPSMaxMemoryLimit};
-  SizeT              UsedMemory{0UL};  /// AMLALE: This should be thread-safe as well.
-  SizeT UsedFiles{0UL};  /// AMLALE: This is a thread-safe counter to track file allocation count.
+  SizeT              UsedMemory{0UL}; /// AMLALE: This should be thread-safe as well.
+  SizeT UsedFiles{0UL}; /// AMLALE: This is a thread-safe counter to track file allocation count.
   UserProcessSignal Signal;
   ProcessImage      Image;
 
- private:
+private:
   ProcessFileTree<Any>* FileTree{nullptr};
   ProcessHeapTree<Any>* HeapTree{nullptr};
   UserProcessTeam*      Parent;
 
- public:
+public:
   Any VMRegister{0UL};
 
   enum struct ExecutableKind {
@@ -83,15 +83,15 @@ class UserProcess final {
     kExecutableKindCount,
   };
 
-  ProcessTime PTime{0};  //! @brief Process allocated time.
-  ProcessTime RTime{0};  //! @brief Process run time.
-  ProcessTime UTime{0};  //! @brief Process used time.
-  ProcessTime STime{0};  //! @brief Process sleep time (for dynamic priority boost).
+  ProcessTime PTime{0}; //! @brief Process allocated time.
+  ProcessTime RTime{0}; //! @brief Process run time.
+  ProcessTime UTime{0}; //! @brief Process used time.
+  ProcessTime STime{0}; //! @brief Process sleep time (for dynamic priority boost).
 
   ProcessID      ProcessId{kCPSInvalidPID};
   ExecutableKind Kind{ExecutableKind::kExecutableKind};
 
- public:
+public:
   /***********************************************************************************/
   //! @brief boolean operator, check status.
   /***********************************************************************************/
@@ -131,15 +131,14 @@ class UserProcess final {
   ///! @param ptr the pointer to free.
   ///! @param sz the size of it.
   /***********************************************************************************/
-  template <typename T>
-  Boolean Delete(ErrorOr<T*> ptr);
+  template <typename T> Boolean Delete(ErrorOr<T*> ptr);
 
   /***********************************************************************************/
   ///! @brief Wakes up thread.
   /***********************************************************************************/
   Void Wake(Bool wakeup = false);
 
- public:
+public:
   /***********************************************************************************/
   //! @brief Gets the local exit code.
   /***********************************************************************************/
@@ -159,7 +158,7 @@ class UserProcess final {
 
   const Ref<User*> GetOwner();
 
- private:
+private:
   KPCError LastExitCode{0};
   KPCError LocalCode{0};
 
@@ -201,7 +200,7 @@ using UserProcessRef   = Ref<UserProcess>;
 /// \brief Processs Team (contains multiple processes inside it.)
 /// Equivalent to a process batch
 class UserProcessTeam final {
- public:
+public:
   explicit UserProcessTeam();
   ~UserProcessTeam() = default;
 
@@ -211,7 +210,7 @@ class UserProcessTeam final {
   Ref<UserProcess>&                            AsRef();
   ProcessID&                                   Id();
 
- public:
+public:
   UserProcessArray mProcessList;
   UserProcessRef   mCurrentProcess;
   ProcessID        mTeamId{0};
@@ -225,22 +224,22 @@ class UserProcessTeam final {
 class UserProcessScheduler final : public ISchedulable {
   friend class UserProcessHelper;
 
- public:
+public:
   explicit UserProcessScheduler()  = default;
   ~UserProcessScheduler() override = default;
 
   NE_COPY_DELETE(UserProcessScheduler)
   NE_MOVE_DELETE(UserProcessScheduler)
 
- public:
+public:
   explicit operator bool();
   bool     operator!();
 
- public:
+public:
   UserProcessTeam& TheCurrentTeam();
   BOOL             SwitchTeam(UserProcessTeam& team);
 
- public:
+public:
   ProcessID Spawn(const Char* name, VoidPtr code, VoidPtr image, SizeT image_sz = 0UL);
   Void      Remove(ProcessID process_id);
 
@@ -248,14 +247,14 @@ class UserProcessScheduler final : public ISchedulable {
   Bool IsKernel() override;
   Bool HasMP() override;
 
- public:
+public:
   UserProcess& TheCurrentProcess();
   SizeT        Run();
 
- public:
+public:
   STATIC UserProcessScheduler& The();
 
- private:
+private:
   UserProcessTeam mTeam{};
 };
 
@@ -266,17 +265,17 @@ class UserProcessScheduler final : public ISchedulable {
 /***********************************************************************************/
 
 class UserProcessHelper final {
- public:
+public:
   STATIC Bool Switch(HAL::StackFramePtr frame_ptr, ProcessID new_pid);
   STATIC Bool CanBeScheduled(const UserProcess& process);
   STATIC ErrorOr<ProcessID> TheCurrentPID();
   STATIC SizeT              StartScheduling();
 };
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#include <KernelKit/ThreadLocalStorage.h>
 #include "UserProcessScheduler.inl"
+#include <KernelKit/ThreadLocalStorage.h>
 
 ////////////////////////////////////////////////////
 // END

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2024-2026, Amlal El Mahrouss (amlal@nekernel.org)
+
 /// \file thread.test.cc
 /// \brief Threading API tests.
 /// \author Amlal El Mahrouss (amlal at nekernel dot org) (2025-2026)

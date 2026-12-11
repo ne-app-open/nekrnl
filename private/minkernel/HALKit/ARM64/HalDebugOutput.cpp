@@ -27,7 +27,7 @@ EXTERN_C void ke_io_write(IDevice<const Char*>* self, const Char* bytes) {
     *uart_ptr = bytes[index] == '\r' ? '\n' : bytes[index];
     ++index;
   }
-#endif  // __DEBUG__
+#endif // __DEBUG__
 }
 
 TerminalDevice::~TerminalDevice() = default;
@@ -35,11 +35,11 @@ TerminalDevice::~TerminalDevice() = default;
 EXTERN_C void ke_io_read(IDevice<const Char*>* self, const Char* bytes) {
 #ifdef __DEBUG__
   volatile UInt8* uart_ptr = (UInt8*) 0x09000000;
-  Char* in  = (Char*) bytes;
-  auto  in_ex  = *uart_ptr;
-  auto index = 0;
-  in[index] = in_ex;
-#endif  // __DEBUG__
+  Char*           in       = (Char*) bytes;
+  auto            in_ex    = *uart_ptr;
+  auto            index    = 0;
+  in[index]                = in_ex;
+#endif // __DEBUG__
 }
 
 TerminalDevice TerminalDevice::The() {
@@ -47,4 +47,4 @@ TerminalDevice TerminalDevice::The() {
   return out;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

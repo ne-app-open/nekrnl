@@ -36,9 +36,9 @@ EXTERN_C const Char* hali_acpi_power_profile(Void) {
 
 #ifdef __NE_ED__
 /// cppcheck has some parsing issues here, workaround
-Void Ne::Kernel::ke_runtime_check(BOOL expr, const Char*, const Char*) 
+Void Ne::Kernel::ke_runtime_check(BOOL expr, const Char*, const Char*)
 #else
-Void ::Ne::Kernel::ke_runtime_check(BOOL expr, const Char*, const Char*) 
+Void ::Ne::Kernel::ke_runtime_check(BOOL expr, const Char*, const Char*)
 #endif
 {
   if (!expr) {

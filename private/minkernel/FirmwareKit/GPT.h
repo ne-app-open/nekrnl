@@ -12,7 +12,7 @@
 #define kSectorAlignGPT_PartTbl (420U)
 #define kSectorAlignGPT_PartEntry (72U)
 #define kMagicLenGPT (8U)
-#define kMagicGPT ("EFI PART")  // "EFI PART"
+#define kMagicGPT ("EFI PART") // "EFI PART"
 #define kGPTPartitionTableLBA (512 + sizeof(GPT_PARTITION_TABLE))
 
 namespace Ne::Kernel {
@@ -70,6 +70,6 @@ struct PACKED GPT_PARTITION_ENTRY final {
   UInt8    Name[kSectorAlignGPT_PartEntry];
 };
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

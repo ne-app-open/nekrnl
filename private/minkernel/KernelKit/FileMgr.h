@@ -108,14 +108,14 @@ struct FILEMGR_DIRENT final {
 @brief Used to provide common I/O for a specific filesystem.
 */
 class IFilesystemMgr {
- public:
+public:
   explicit IFilesystemMgr() = default;
   virtual ~IFilesystemMgr() = default;
 
- public:
+public:
   NE_COPY_DEFAULT(IFilesystemMgr)
 
- public:
+public:
   /// @brief Mounts a new filesystem into an active state.
   /// @param interface the filesystem interface
   /// @return
@@ -129,19 +129,19 @@ class IFilesystemMgr {
   /// @return
   static IFilesystemMgr* GetMounted();
 
- public:
+public:
   virtual NodePtr Create(_Input const Char* path)          = 0;
   virtual NodePtr CreateAlias(_Input const Char* path)     = 0;
   virtual NodePtr CreateDirectory(_Input const Char* path) = 0;
   virtual NodePtr CreateSwapFile(const Char* path)         = 0;
 
- public:
+public:
   virtual bool Remove(_Input const Char* path) = 0;
 
- public:
+public:
   virtual NodePtr Open(_Input const Char* path, _Input const Char* r) = 0;
 
- public:
+public:
   virtual Void Write(_Input NodePtr node, _Input VoidPtr data, _Input Int32 flags,
                      _Input SizeT size) = 0;
 
@@ -153,10 +153,10 @@ class IFilesystemMgr {
   virtual _Output VoidPtr Read(_Input const Char* name, _Input NodePtr node, _Input Int32 flags,
                                _Input SizeT sz) = 0;
 
- public:
+public:
   virtual bool Seek(_Input NodePtr node, _Input UIntPtr off) = 0;
 
- public:
+public:
   virtual SizeT Tell(_Input NodePtr node)   = 0;
   virtual bool  Rewind(_Input NodePtr node) = 0;
 
@@ -198,20 +198,20 @@ class IFilesystemMgr {
  * disks.
  */
 class NeFileSystemMgr final : public IFilesystemMgr {
- public:
+public:
   explicit NeFileSystemMgr();
   ~NeFileSystemMgr() override;
 
- public:
+public:
   NE_COPY_DEFAULT(NeFileSystemMgr)
 
- public:
+public:
   NodePtr Create(const Char* path) override;
   NodePtr CreateAlias(const Char* path) override;
   NodePtr CreateDirectory(const Char* path) override;
   NodePtr CreateSwapFile(const Char* path) override;
 
- public:
+public:
   bool    Remove(_Input const Char* path) override;
   NodePtr Open(_Input const Char* path, _Input const Char* r) override;
   Void    Write(_Input NodePtr node, _Input VoidPtr data, _Input Int32 flags,
@@ -227,16 +227,16 @@ class NeFileSystemMgr final : public IFilesystemMgr {
   _Output VoidPtr Read(_Input const Char* name, _Input NodePtr node, _Input Int32 flags,
                        _Input SizeT sz) override;
 
- public:
+public:
   /// @brief Get NeFS parser class.
   /// @return The filesystem parser class.
   NeFileSystemParser* GetParser();
 
- private:
+private:
   NeFileSystemParser* mParser{nullptr};
 };
 
-#endif  // ifdef __FSKIT_INCLUDES_NEFS__
+#endif // ifdef __FSKIT_INCLUDES_NEFS__
 
 #ifdef __FSKIT_INCLUDES_OPENHEFS__
 /**
@@ -244,20 +244,20 @@ class NeFileSystemMgr final : public IFilesystemMgr {
  * disks.
  */
 class HeFileSystemMgr final : public IFilesystemMgr {
- public:
+public:
   explicit HeFileSystemMgr();
   ~HeFileSystemMgr() override;
 
- public:
+public:
   NE_COPY_DEFAULT(HeFileSystemMgr)
 
- public:
+public:
   NodePtr Create(const Char* path) override;
   NodePtr CreateAlias(const Char* path) override;
   NodePtr CreateDirectory(const Char* path) override;
   NodePtr CreateSwapFile(const Char* path) override;
 
- public:
+public:
   bool    Remove(_Input const Char* path) override;
   NodePtr Open(_Input const Char* path, _Input const Char* r) override;
   Void    Write(_Input NodePtr node, _Input VoidPtr data, _Input Int32 flags,
@@ -273,34 +273,33 @@ class HeFileSystemMgr final : public IFilesystemMgr {
   _Output VoidPtr Read(_Input const Char* name, _Input NodePtr node, _Input Int32 flags,
                        _Input SizeT sz) override;
 
- public:
+public:
   /// @brief Get NeFS parser class.
   /// @return The filesystem parser class.
   HeFileSystemParser* GetParser();
 
- private:
+private:
   HeFileSystemParser* mParser{nullptr};
   DriveTrait          mDriveTrait;
 };
 
-#endif  // ifdef __FSKIT_INCLUDES_OPENHEFS__
+#endif // ifdef __FSKIT_INCLUDES_OPENHEFS__
 
 /**
  * FileStream class.
  * @tparam Encoding file encoding (char, wchar_t...)
  * @tparam FSClass Filesystem contract who takes care of it.
  */
-template <typename Encoding = Char, typename FSClass = IFilesystemMgr>
-class FileStream final {
- public:
+template <typename Encoding = Char, typename FSClass = IFilesystemMgr> class FileStream final {
+public:
   FileStream(const Encoding* path, const Encoding* restrict_type);
   ~FileStream();
 
- public:
+public:
   FileStream& operator=(const FileStream&);
   FileStream(const FileStream&);
 
- public:
+public:
   Ref<Int64> Write(UIntPtr offset, const VoidPtr data, SizeT len) {
     if (this->fFileRestrict != kFileMgrRestrictReadWrite &&
         this->fFileRestrict != kFileMgrRestrictReadWriteBinary &&
@@ -378,7 +377,7 @@ class FileStream final {
     return ErrorOrAny(kErrorInvalidData);
   }
 
- public:
+public:
   /// @brief Leak node pointer.
   /// @return The node pointer.
   NodePtr Leak() { return fFile; }
@@ -399,7 +398,7 @@ class FileStream final {
     kFileMgrRestrictReadWriteBinaryFork,
   };
 
- private:
+private:
   NodePtr fFile{nullptr};
   Int32   fFileRestrict{kFileMgrRestrictReadBinary};
   Char*   fMime{const_cast<Char*>(kFileMimeGeneric)};
@@ -471,8 +470,7 @@ inline FileStream<Encoding, Class>::FileStream(const Encoding* path,
 }
 
 /// @brief destructor of the file stream.
-template <typename Encoding, typename Class>
-inline FileStream<Encoding, Class>::~FileStream() {
+template <typename Encoding, typename Class> inline FileStream<Encoding, Class>::~FileStream() {
   if (mm_is_valid_ptr(fFile)) mm_free_ptr(fFile);
 
   kout << "FileMgr: ~FileStream()\r";
@@ -480,6 +478,6 @@ inline FileStream<Encoding, Class>::~FileStream() {
   fFile = nullptr;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // ifndef KERNELKIT_FILEMGR_H
+#endif // ifndef KERNELKIT_FILEMGR_H

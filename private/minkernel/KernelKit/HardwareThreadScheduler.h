@@ -27,11 +27,11 @@ namespace Ne::Kernel {
 
 enum struct ThreadKind {
   kAPInvalid        = 0,
-  kAPSystemReserved = 100,  // System reserved thread, well user can't use it
-  kAPStandard,              // user thread, cannot be used by Ne::Kernel
-  kAPRealTime,              // fallback thread, cannot be used by user if not clear or
-                            // used by Ne::Kernel.
-  kAPBoot,                  // The core we booted from, the mama.
+  kAPSystemReserved = 100, // System reserved thread, well user can't use it
+  kAPStandard,             // user thread, cannot be used by Ne::Kernel
+  kAPRealTime,             // fallback thread, cannot be used by user if not clear or
+                           // used by Ne::Kernel.
+  kAPBoot,                 // The core we booted from, the mama.
   kAPCount = kAPBoot - kAPSystemReserved + 1,
 };
 
@@ -46,31 +46,32 @@ using ThreadID = UInt32;
 /***********************************************************************************/
 
 class HardwareThread final {
- public:
+public:
   explicit HardwareThread();
   ~HardwareThread();
 
- public:
-  NE_COPY_DEFAULT(HardwareThread)
+public:
+  NE_COPY_DELETE(HardwareThread)
+  NE_MOVE_DEFAULT(HardwareThread)
 
- public:
+public:
   explicit operator bool();
 
- public:
+public:
   Void Wake(const BOOL& wakeup = false);
   Void Busy(const BOOL& busy = false);
 
- public:
+public:
   BOOL Switch(HAL::StackFramePtr frame);
   BOOL IsWakeup();
 
- public:
+public:
   HAL::StackFramePtr        StackFrame();
   _Output const ThreadKind& Kind();
   BOOL                      IsBusy();
   _Output const ThreadID&   ID();
 
- private:
+private:
   HAL::StackFramePtr fStack{};
   ThreadKind         fKind{ThreadKind::kAPStandard};
   ThreadID           fID{};
@@ -78,7 +79,7 @@ class HardwareThread final {
   Bool               fBusy{NO};
   UInt64             fPTime{};
 
- private:
+private:
   friend class HardwareThreadScheduler;
   friend class UserProcessHelper;
 };
@@ -89,18 +90,18 @@ class HardwareThread final {
 ///
 
 class HardwareThreadScheduler final : public ISchedulable {
- private:
+private:
   friend class UserProcessHelper;
 
- public:
+public:
   explicit HardwareThreadScheduler();
   ~HardwareThreadScheduler();
   NE_COPY_DEFAULT(HardwareThreadScheduler)
 
- public:
+public:
   HAL::StackFramePtr Leak();
 
- public:
+public:
   Ref<HardwareThread*> operator[](SizeT idx);
   bool                 operator!();
   operator bool();
@@ -111,17 +112,17 @@ class HardwareThreadScheduler final : public ISchedulable {
 
   Bool HasMP() override { return kHandoverHeader->f_HardwareTables.f_MultiProcessingEnabled; }
 
- public:
+public:
   /// @brief Shared instance of the MP Mgr.
   /// @return the reference to the mp manager class.
   STATIC HardwareThreadScheduler& The();
 
- public:
+public:
   /// @brief Returns the amount of threads present in the system.
   /// @returns SizeT the amount of cores present.
   SizeT Capacity();
 
- private:
+private:
   Array<HardwareThread, kMaxAPInsideSched> fThreadList;
   ThreadID                                 fCurrentThreadIdx{0};
 };
@@ -134,6 +135,6 @@ Void mp_wakeup_thread(HAL::StackFramePtr stack);
 /// hooks and hangs thread to prevent code from executing.
 Void mp_hang_thread(HAL::StackFramePtr stack);
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

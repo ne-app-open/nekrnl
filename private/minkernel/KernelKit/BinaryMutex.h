@@ -17,30 +17,30 @@ class UserProcess;
 /// @brief Access control class, which locks a task until one is done.
 /// Implements priority inheritance to prevent priority inversion.
 class BinaryMutex final {
- public:
+public:
   using LockedPtr = UserProcess*;
 
   explicit BinaryMutex() = default;
   ~BinaryMutex()         = default;
 
- public:
+public:
   bool IsLocked() const;
   bool Unlock();
 
- public:
+public:
   BOOL WaitForProcess(const UInt32& sec);
 
- public:
+public:
   bool Lock(LockedPtr process);
   bool LockAndWait(LockedPtr process, ITimer* timer);
 
- public:
+public:
   NE_COPY_DEFAULT(BinaryMutex)
 
- private:
+private:
   LockedPtr    fLockingProcess{nullptr};
-  AffinityKind fOwnerOriginalAffinity{AffinityKind::kInvalid};  // for priority inheritance
+  AffinityKind fOwnerOriginalAffinity{AffinityKind::kInvalid}; // for priority inheritance
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

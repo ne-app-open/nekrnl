@@ -3,8 +3,8 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE file)
 // Official repository: https://github.com/ne-app-eu/krnl
 
-#include <NetworkKit/IP.h>
 #include <NeKit/Utils.h>
+#include <NetworkKit/IP.h>
 
 namespace Ne::Kernel {
 
@@ -89,7 +89,7 @@ ErrorOr<KBasicString<UInt8>> IPFactory::ToKString(Ref<RawIPAddress6>& ipv6) {
 
 ErrorOr<KBasicString<UInt8>> IPFactory::ToKString(Ref<RawIPAddress>& ipv4) {
   NE_UNUSED(ipv4);
-  
+
   auto kipv4 = KStringBuilder::Construct(ipv4.Leak().Address());
   return kipv4;
 }
@@ -120,6 +120,6 @@ bool IPFactory::IpCheckVersion4(const Char* ip) {
   return YES;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 // END

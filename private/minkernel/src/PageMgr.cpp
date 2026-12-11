@@ -10,7 +10,7 @@
 #include <HALKit/AMD64/Paging.h>
 #elif defined(__NE_ARM64__)
 #include <HALKit/ARM64/Paging.h>
-#endif  // ifdef __NE_AMD64__ || defined(__NE_ARM64__)
+#endif // ifdef __NE_AMD64__ || defined(__NE_ARM64__)
 
 namespace Ne::Kernel {
 
@@ -32,7 +32,7 @@ PTEWrapper::~PTEWrapper() = default;
 Void PageMgr::FlushTLB() {
 #ifdef __NE_VIRTUAL_MEMORY_SUPPORT__
   hal_flush_tlb();
-#endif  // !__NE_VIRTUAL_MEMORY_SUPPORT__
+#endif // !__NE_VIRTUAL_MEMORY_SUPPORT__
 }
 
 /// @brief Reclaim freed page.
@@ -93,4 +93,4 @@ Bool PTEWrapper::NoExecute() {
   return fExecDisable;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

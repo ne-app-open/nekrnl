@@ -29,7 +29,7 @@ typedef struct XCOFF_FILE_HEADER {
   Ne::Kernel::UInt32  fTimeDat;
   Ne::Kernel::UIntPtr fSymPtr;
   Ne::Kernel::UInt32  fNumSyms;
-  Ne::Kernel::UInt16  fOptHdr;  // ?: Number of bytes in optional header
+  Ne::Kernel::UInt16  fOptHdr; // ?: Number of bytes in optional header
 } XCOFF_FILE_HEADER, XCOFF_FILE_HEADER32, XCOFF_FILE_HEADER64;
 
 /// @brief This the executable's manifest fork, designed for NeFS.
@@ -42,6 +42,6 @@ typedef struct XCOFF_FORK_HEADER {
   Ne::Kernel::Char fCodeSignFork[kXCOFF64ForkNameLen];
 } XCOFF_FORK_HEADER;
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // ifndef KERNELKIT_XCOFF_H
+#endif // ifndef KERNELKIT_XCOFF_H

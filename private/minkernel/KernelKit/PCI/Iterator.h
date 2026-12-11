@@ -18,10 +18,10 @@
 
 namespace Ne::Kernel::PCI {
 class Iterator final {
- public:
+public:
   Iterator() = delete;
 
- public:
+public:
   explicit Iterator(const Types::PciDeviceKind deviceType, UInt32 bar);
 
   Iterator& operator=(const Iterator&) = default;
@@ -29,12 +29,12 @@ class Iterator final {
 
   ~Iterator();
 
- public:
+public:
   Ref<PCI::Device> operator[](const Size& sz);
 
- private:
+private:
   Array<PCI::Device, NE_BUS_COUNT> fDevices;
 };
-}  // namespace Ne::Kernel::PCI
+} // namespace Ne::Kernel::PCI
 
-#endif  // __PCI_ITERATOR_H__
+#endif // __PCI_ITERATOR_H__

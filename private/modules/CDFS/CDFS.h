@@ -5,9 +5,9 @@
 
 #pragma once
 
-#include <SystemKit/System.h>
-#include <DriverKit/DriverKit.h>
 #include "NeKit/Macros.h"
+#include <DriverKit/DriverKit.h>
+#include <SystemKit/System.h>
 
 /// @brief NeAnt's CDFS-FileSystem (CDFS-FS)
 
@@ -17,7 +17,7 @@
 
 /// @brief Partition Header on the compact disc structure.
 struct PACKED CDFS_PRIV_PART_HDR _FINAL {
-  Char fPartName[kNeCdfsPartLen];
+  Char   fPartName[kNeCdfsPartLen];
   SInt16 fPartType;
   SInt16 fPartFlags;
   SInt32 fStartLba;
@@ -29,7 +29,7 @@ struct PACKED CDFS_PRIV_PART_HDR _FINAL {
 
 /// @brief When lookable, return the file's indexed-node header.
 struct PACKED CDFS_PRIV_NODE_HDR _FINAL {
-  Char fPartName[kNeCdfsPartLen];
+  Char   fPartName[kNeCdfsPartLen];
   SInt32 fLumps;
   SInt32 fFlags;
   SInt32 fNextOff;

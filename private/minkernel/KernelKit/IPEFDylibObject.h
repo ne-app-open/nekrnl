@@ -19,25 +19,25 @@ namespace Ne::Kernel {
  * Load library from this class
  */
 class IPEFDylibObject final NE_DYLIB_OBJECT {
- public:
+public:
   explicit IPEFDylibObject() = default;
   ~IPEFDylibObject()         = default;
 
- public:
+public:
   NE_COPY_DEFAULT(IPEFDylibObject)
 
   using DylibTraitsPtr   = DylibTraits*;
   using DylibTraitsPtrX2 = DylibTraitsPtr*;
 
- private:
+private:
   DylibTraitsPtr fMounted{nullptr};
 
- public:
+public:
   DylibTraitsPtrX2 GetAddressOf() { return &fMounted; }
 
   DylibTraitsPtr Get() { return fMounted; }
 
- public:
+public:
   void Mount(DylibTraitsPtr to_mount) {
     if (!to_mount) return;
     if (!to_mount->ImageObject) return;
@@ -74,7 +74,7 @@ class IPEFDylibObject final NE_DYLIB_OBJECT {
     return ret;
   }
 
- private:
+private:
   using LoaderType = PEFLoader;
 
   LoaderType* fLoader{nullptr};
@@ -85,6 +85,6 @@ using IDylibRef = IPEFDylibObject*;
 EXTERN_C IDylibRef rtl_init_dylib_pef(UserProcess& header);
 EXTERN_C Void      rtl_fini_dylib_pef(UserProcess& header, IDylibRef lib, Bool* successful);
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif /* ifndef __KERNELKIT_PEF_SHARED_OBJECT_H__ */

@@ -30,7 +30,7 @@ STATIC EFI_GUID                   kGopGuid;
 
 EXTERN_C Void rt_reset_hardware();
 
-EXTERN_C Ne::Kernel::VoidPtr boot_read_cr3();  // @brief Page directory inside cr3 register.
+EXTERN_C Ne::Kernel::VoidPtr boot_read_cr3(); // @brief Page directory inside cr3 register.
 
 /**
   @brief Finds and stores the GOP object.
@@ -118,7 +118,7 @@ STATIC Void boot_scan_memory(HEL::BootInfoHeader* handover_hdr, UIntPtr* out_map
 EFI_EXTERN_C EFI_API Int32 BootloaderMain(EfiHandlePtr image_handle, EfiSystemTable* sys_table) {
   if (!image_handle || !sys_table) return kEfiFail;
 
-  fw_init_efi(sys_table);  ///! Init the EFI library.
+  fw_init_efi(sys_table); ///! Init the EFI library.
 
   ST->ConOut->ClearScreen(sys_table->ConOut);
   ST->ConOut->SetAttribute(sys_table->ConOut, kEFIYellow);
@@ -137,8 +137,7 @@ EFI_EXTERN_C EFI_API Int32 BootloaderMain(EfiHandlePtr image_handle, EfiSystemTa
     Boot::Stop();
   }
 
-  writer.Write(
-      "BootZ: The Ne.app NeAnt Loader. Copyright 2024-2026, Ne.app.\r");
+  writer.Write("BootZ: The Ne.app NeAnt Loader. Copyright 2024-2026, Ne.app.\r");
 
   STATIC Bool kAcpiDetectedMandatory = FALSE;
 
@@ -255,7 +254,8 @@ EFI_EXTERN_C EFI_API Int32 BootloaderMain(EfiHandlePtr image_handle, EfiSystemTa
 
   EfiInputKey key{};
 
-  ST->ConOut->OutputString(ST->ConOut, L"BootZ: Y for Memory Test or N to skip the memory test...\r\n");
+  ST->ConOut->OutputString(ST->ConOut,
+                           L"BootZ: Y for Memory Test or N to skip the memory test...\r\n");
   ST->ConOut->OutputString(ST->ConOut, L"Choose? (Y/N)\r\n");
   ST->ConIn->Reset(ST->ConIn, TRUE);
 
@@ -359,13 +359,13 @@ EFI_EXTERN_C EFI_API Int32 BootloaderMain(EfiHandlePtr image_handle, EfiSystemTa
       UInt64  prob_cnt    = 0;
 
       // This variable counts how many times the OS detect had problems.
-      ST->RuntimeServices->GetVariable(L"/props/issues_cnt", kEfiGlobalNamespaceVarGUID,
-                                       nullptr, &sz_prob_cnt, &prob_cnt);
+      ST->RuntimeServices->GetVariable(L"/props/issues_cnt", kEfiGlobalNamespaceVarGUID, nullptr,
+                                       &sz_prob_cnt, &prob_cnt);
 
       ++prob_cnt;
 
-      ST->RuntimeServices->SetVariable(L"/props/issues_cnt", kEfiGlobalNamespaceVarGUID,
-                                       0, &sz_prob_cnt, &prob_cnt);
+      ST->RuntimeServices->SetVariable(L"/props/issues_cnt", kEfiGlobalNamespaceVarGUID, 0,
+                                       &sz_prob_cnt, &prob_cnt);
 
       writer.Write("BootZ: OS detection module failed. Check logs.\r\n");
 
@@ -438,3 +438,5 @@ EFI_EXTERN_C EFI_API Int32 BootloaderMain(EfiHandlePtr image_handle, EfiSystemTa
 
   return kEfiFail;
 }
+
+// EOF

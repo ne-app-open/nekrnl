@@ -21,7 +21,7 @@
 #ifndef EXTERN_C
 #define EXTERN_C extern
 #endif
-#endif  // __cplusplus
+#endif // __cplusplus
 
 EXTERN_C void rt_halt();
 EXTERN_C void rt_cli();

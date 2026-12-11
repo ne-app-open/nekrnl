@@ -12,9 +12,8 @@
 namespace Ne::Kernel {
 
 /// @brief Function Pointer Container.
-template <typename T, typename... Args>
-class Function final {
- public:
+template <typename T, typename... Args> class Function final {
+public:
   Function()        = delete;
   Function(nullPtr) = delete;
 
@@ -29,16 +28,14 @@ class Function final {
   explicit operator bool() { return fFn; }
   bool     operator!() { return !fFn; }
 
- private:
+private:
   T (*fFn)(Args... args){nullptr};
 };
 
-template <typename T, typename... Args>
-using FunctionOr = ErrorOr<Function<T, Args...>>;
+template <typename T, typename... Args> using FunctionOr = ErrorOr<Function<T, Args...>>;
 
-template <typename T, typename... Args>
-using FunctionRef = Ref<Function<T, Args...>>;
+template <typename T, typename... Args> using FunctionRef = Ref<Function<T, Args...>>;
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

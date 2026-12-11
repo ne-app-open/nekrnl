@@ -9,7 +9,7 @@
 
 #ifndef KERNELKIT_USERPROCESSSCHEDULER_H
 #include <KernelKit/UserProcessScheduler.h>
-#endif  // KERNELKIT_USERPROCESSSCHEDULER_H
+#endif // KERNELKIT_USERPROCESSSCHEDULER_H
 
 namespace Ne::Kernel {
 
@@ -17,8 +17,7 @@ namespace Ne::Kernel {
 /** @brief Free pointer/file from usage. */
 /***********************************************************************************/
 
-template <class T>
-BOOL UserProcess::Delete(ErrorOr<T*> ptr) {
+template <class T> BOOL UserProcess::Delete(ErrorOr<T*> ptr) {
   if (!ptr) {
     kout << "UserProcess: Ptr is nils.\r";
     return No;
@@ -59,4 +58,4 @@ BOOL UserProcess::Delete(ErrorOr<T*> ptr) {
   return No;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

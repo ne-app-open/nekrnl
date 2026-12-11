@@ -10,17 +10,16 @@
 
 namespace Ne::Kernel {
 
-template <class AtomicType>
-class Atom final {
- public:
+template <class AtomicType> class Atom final {
+public:
   explicit Atom() = default;
   ~Atom()         = default;
 
- public:
+public:
   Atom& operator=(const Atom&) = delete;
   Atom(const Atom&)            = delete;
 
- public:
+public:
   using Type     = AtomicType;
   using Ref      = AtomicType&;
   using ConstRef = const AtomicType&;
@@ -42,10 +41,10 @@ class Atom final {
     return atomic[idx] != idx;
   }
 
- private:
+private:
   AtomicType fArrayOfAtoms;
 };
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

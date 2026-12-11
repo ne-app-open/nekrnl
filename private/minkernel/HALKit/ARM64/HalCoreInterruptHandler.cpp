@@ -10,7 +10,7 @@
 #include <SignalKit/Signal.h>
 
 EXTERN_C Ne::Kernel::Void int_handle_breakpoint(Ne::Kernel::UIntPtr rip);
-EXTERN_C BOOL         mp_handle_gic_interrupt_el0(Void);
+EXTERN_C BOOL             mp_handle_gic_interrupt_el0(Void);
 
 EXTERN_C BOOL  kEndOfInterrupt;
 EXTERN_C UInt8 kEndOfInterruptVector;
@@ -149,7 +149,7 @@ EXTERN_C Ne::Kernel::VoidPtr hal_system_call_enter(Ne::Kernel::UIntPtr rcx_hash,
 /// @param stack the stack pushed from assembly routine.
 /// @return nothing.
 EXTERN_C Ne::Kernel::Void hal_kernel_call_enter(Ne::Kernel::UIntPtr rcx_hash, Ne::Kernel::SizeT cnt,
-                                            Ne::Kernel::UIntPtr arg, Ne::Kernel::SizeT sz) {
+                                                Ne::Kernel::UIntPtr arg, Ne::Kernel::SizeT sz) {
   if (!Ne::Kernel::kRootUser) return;
   if (Ne::Kernel::kCurrentUser != Ne::Kernel::kRootUser) return;
   if (!Ne::Kernel::kCurrentUser->IsSuperUser()) return;

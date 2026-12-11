@@ -105,12 +105,12 @@ STATIC Void drv_compute_disk_ahci() {
 STATIC Int32 drv_find_cmd_slot_ahci(HbaPort* port) {
   UInt32 slots = port->Sact | port->Ci;
 
-  for (Int32 i = 0; i < kSATAPortCnt; ++i)  // AHCI supports up to 32 slots
+  for (Int32 i = 0; i < kSATAPortCnt; ++i) // AHCI supports up to 32 slots
   {
     if ((slots & (1U << i)) == 0) return i;
   }
 
-  return -1;  // no free slot found
+  return -1; // no free slot found
 }
 
 /***********************************************************************************/
@@ -389,7 +389,7 @@ STATIC Bool drv_std_init_ahci(UInt16& pi, BOOL& atapi) {
   PCI::Iterator iterator(Types::PciDeviceKind::MassStorageController, 0x00);
 
   for (SizeT device_index = 0; device_index < NE_BUS_COUNT; ++device_index) {
-    kSATADev = iterator[device_index].Leak();  // Leak device.
+    kSATADev = iterator[device_index].Leak(); // Leak device.
 
     if (kSATADev.Subclass() == kSATASubClass && kSATADev.ProgIf() == kSATAProgIfAHCI) {
       kSATADev.EnableMmio();
@@ -397,9 +397,9 @@ STATIC Bool drv_std_init_ahci(UInt16& pi, BOOL& atapi) {
 
       HbaMem* mem_ahci = (HbaMem*) kSATADev.Bar(kSATABar5);
 
-      HAL::mm_map_page(
-          (VoidPtr) mem_ahci, (VoidPtr) mem_ahci,
-          HAL::kMMFlagsPresent | HAL::kMMFlagsWr | HAL::kMMFlagsPCD | HAL::kMMFlagsPwt);
+      HAL::mm_map_page((VoidPtr) mem_ahci, (VoidPtr) mem_ahci,
+                       HAL::kMMFlagsPresent | HAL::kMMFlagsWr | HAL::kMMFlagsPCD |
+                           HAL::kMMFlagsPwt);
 
       UInt32 ports_implemented = mem_ahci->Pi;
       UInt16 ahci_index        = 0;
@@ -516,7 +516,7 @@ SizeT drv_std_get_size() {
   return drv_get_size_ahci();
 }
 
-#endif  // ifdef __AHCI__
+#endif // ifdef __AHCI__
 
 namespace Ne::Kernel {
 /// @brief Initialize an AHCI device (StorageKit)
@@ -571,7 +571,7 @@ namespace Detail {
                                             (UInt8*) disk->fPacket.fPacketContent, kAHCISectorSize,
                                             disk->fPacket.fPacketSize);
   }
-}  // namespace Detail
+} // namespace Detail
 
 /// @brief Acquires a new AHCI device with drv_index in mind.
 /// @param drv_index The drive index to assign.
@@ -586,4 +586,4 @@ ErrorOr<AHCIDeviceInterface> sk_acquire_ahci_device(UInt32 drv_index) {
 
   return ErrorOr<AHCIDeviceInterface>(device);
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

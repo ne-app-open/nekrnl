@@ -28,7 +28,7 @@
 #define kMBCIESBSz (64)
 
 namespace Ne::Kernel {
-  
+
 struct IMBCIHost;
 
 enum {
@@ -55,18 +55,18 @@ volatile struct PACKED IMBCIHost final {
   UInt64 BaseAddressRegister;
   UInt64 BaseAddressRegisterSize;
   UInt32 CommandIssue;
-  UInt8  Esb[kMBCIESBSz];  // Extended Signature Block
+  UInt8  Esb[kMBCIESBSz]; // Extended Signature Block
   UInt8  Zero[kMBCIZeroSz];
 };
 
 /// @brief MBCI host flags.
 enum MBCIHostFlags {
-  kMBCIHostFlagsSupportsNothing,       // Invalid MBCI device.
-  kMBCIHostFlagsSupportsAPM,           // FW's Advanced Power Management.
-  kMBCIHostFlagsSupportsDaisyChain,    // Is daisy chained.
-  kMBCIHostFlagsSupportsHWInterrupts,  // Has HW interrupts.
-  kMBCIHostFlagsSupportsDMA,           // Has DMA.
-  kMBCIHostFlagsExtended,              // Extended flags table.
+  kMBCIHostFlagsSupportsNothing,      // Invalid MBCI device.
+  kMBCIHostFlagsSupportsAPM,          // FW's Advanced Power Management.
+  kMBCIHostFlagsSupportsDaisyChain,   // Is daisy chained.
+  kMBCIHostFlagsSupportsHWInterrupts, // Has HW interrupts.
+  kMBCIHostFlagsSupportsDMA,          // Has DMA.
+  kMBCIHostFlagsExtended,             // Extended flags table.
 };
 
 /// @brief MBCI host kind.
@@ -79,7 +79,7 @@ enum MBCIHostKind {
   kMBCIHostKindKeyboardHigh,
   kMBCIHostKindNetworkInterface,
   kMBCIHostKindDaisyChain,
-  kMBCIHostKindStartExtended,  // Extended vendor table limit.
+  kMBCIHostKindStartExtended, // Extended vendor table limit.
 };
 
 enum MBCIHostState {
@@ -114,7 +114,7 @@ inline BOOL busi_test_mmio(_Input struct IMBCIHost* host, _Input const UInt32 te
 /// @param host the mbci host to get the key on.
 /// @return the 24-bit key.
 inline MBCIAuthKeyType mbci_read_auth_key(_Input struct IMBCIHost* host) {
-  auto const kChallengeMBCI = 0x1;  // MBCI Challenge test
+  auto const kChallengeMBCI = 0x1; // MBCI Challenge test
 
   if (!busi_test_mmio(host, kChallengeMBCI)) return ~0;
 
@@ -122,8 +122,8 @@ inline MBCIAuthKeyType mbci_read_auth_key(_Input struct IMBCIHost* host) {
          (host->Esb[kMBCIESBSz - 3] & 0xFF);
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // ifndef _INC_MODULE_MBCI_H_
+#endif // ifndef _INC_MODULE_MBCI_H_
 
 // END

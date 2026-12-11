@@ -166,39 +166,39 @@ EXTERN_C Ne::Kernel::Int32 hal_init_platform(Ne::Kernel::HEL::BootInfoHeader* ha
        .fBaseMid    = 0,
        .fAccessByte = 0x00,
        .fFlags      = 0x00,
-       .fBaseHigh   = 0},  // Null entry
+       .fBaseHigh   = 0}, // Null entry
       {.fLimitLow   = 0x0,
        .fBaseLow    = 0,
        .fBaseMid    = 0,
        .fAccessByte = 0x9A,
        .fFlags      = 0xAF,
-       .fBaseHigh   = 0},  // Ne::Kernel code
+       .fBaseHigh   = 0}, // Ne::Kernel code
       {.fLimitLow   = 0x0,
        .fBaseLow    = 0,
        .fBaseMid    = 0,
        .fAccessByte = 0x92,
        .fFlags      = 0xCF,
-       .fBaseHigh   = 0},  // Ne::Kernel data
-      {},                // TSS data low
-      {},                // TSS data high
+       .fBaseHigh   = 0}, // Ne::Kernel data
+      {},               // TSS data low
+      {},               // TSS data high
       {.fLimitLow   = 0x0,
        .fBaseLow    = 0,
        .fBaseMid    = 0,
        .fAccessByte = 0xFA,
        .fFlags      = 0xAF,
-       .fBaseHigh   = 0},  // User code
+       .fBaseHigh   = 0}, // User code
       {.fLimitLow   = 0x0,
        .fBaseLow    = 0,
        .fBaseMid    = 0,
        .fAccessByte = 0xF2,
        .fFlags      = 0xCF,
-       .fBaseHigh   = 0},  // User data
+       .fBaseHigh   = 0}, // User data
   };
 
   kGDTArray[3].fLimitLow   = sizeof(HAL::Detail::NE_TSS) - 1;
   kGDTArray[3].fBaseLow    = ((UIntPtr) &kKernelTSS) & 0xFFFF;
   kGDTArray[3].fBaseMid    = (((UIntPtr) &kKernelTSS) >> 16) & 0xFF;
-  kGDTArray[3].fAccessByte = 0x89;  // Present, type 9 = 64-bit available TSS
+  kGDTArray[3].fAccessByte = 0x89; // Present, type 9 = 64-bit available TSS
   kGDTArray[3].fFlags      = 0x20 | ((((UIntPtr) &kKernelTSS) >> 24) & 0x0F);
   kGDTArray[3].fBaseHigh   = (((UIntPtr) &kKernelTSS) >> 24) & 0xFF;
 
@@ -259,7 +259,7 @@ STATIC Ne::Kernel::Void pmmi_self_test(Ne::Kernel::Void) {
 
   (Void)(kout << "pmm: self test done, free " << number(HAL::pmmi_free_frames()) << kendl);
 }
-#endif  // __DEBUG__
+#endif // __DEBUG__
 
 /// @brief Liveness probe, returns the handover magic to its caller.
 STATIC Ne::Kernel::VoidPtr ke_ping(Ne::Kernel::VoidPtr arg1, Ne::Kernel::VoidPtr arg2,
@@ -281,7 +281,7 @@ EXTERN_C Ne::Kernel::Void hal_real_init(Ne::Kernel::Void) {
 
 #ifdef __DEBUG__
   pmmi_self_test();
-#endif  // __DEBUG__
+#endif // __DEBUG__
 
   user_init_std(kHandoverHeader->f_RecoverMode);
 
@@ -338,4 +338,4 @@ EXTERN_C Ne::Kernel::Void hal_real_init(Ne::Kernel::Void) {
   ke_stop(RUNTIME_CHECK_BOOTSTRAP, "Bug-Check failed at Kernel Main in HAL.");
   while (YES) rt_cli();
 }
-#endif  // ifndef __NE_MODULAR_KERNEL_COMPONENTS__
+#endif // ifndef __NE_MODULAR_KERNEL_COMPONENTS__

@@ -32,8 +32,8 @@ namespace Types {
     Unassgined                        = 0xf,
     Invalid                           = Unassgined,
   };
-}  // namespace Types
-}  // namespace Ne::Kernel
+} // namespace Types
+} // namespace Ne::Kernel
 
 inline BOOL operator!=(const Ne::Kernel::Types::PciDeviceKind& lhs, Ne::Kernel::UChar rhs) {
   return rhs != (Ne::Kernel::UChar) lhs;

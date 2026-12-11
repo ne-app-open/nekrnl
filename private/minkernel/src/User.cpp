@@ -56,7 +56,7 @@ namespace Detail {
     urt_copy_memory((VoidPtr) src, dst, len);
     dst[len] = 0;
   }
-}  // namespace Detail
+} // namespace Detail
 
 ////////////////////////////////////////////////////////////
 /// @brief User ring constructor.
@@ -201,6 +201,6 @@ Void user_end_boot(Void) {
   (Void)(kout << "user_end_boot: " << kCurrentUser->Name() << kendl);
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 // END

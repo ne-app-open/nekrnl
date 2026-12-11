@@ -62,6 +62,6 @@ Int32 urt_copy_memory(const VoidPtr src, VoidPtr dst, Size len) {
   return index;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 // EOF

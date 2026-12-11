@@ -31,20 +31,20 @@ union GUIDSequence final {
 };
 
 class GUID final {
- public:
+public:
   explicit GUID() = default;
   ~GUID()         = default;
 
- public:
+public:
   NE_COPY_DEFAULT(GUID)
 
- public:
+public:
   GUIDSequence& operator->() { return fUUID; }
   GUIDSequence& Leak() { return fUUID; }
 
- private:
+private:
   GUIDSequence fUUID;
 };
-}  // namespace Ne::Kernel::CF::XRN
+} // namespace Ne::Kernel::CF::XRN
 
 #endif

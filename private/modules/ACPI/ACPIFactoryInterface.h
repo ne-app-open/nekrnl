@@ -20,18 +20,18 @@ class ACPIFactoryInterface;
 typedef ACPIFactoryInterface PowerFactoryInterface;
 
 class ACPIFactoryInterface final NE_POWER_FACTORY {
- public:
+public:
   explicit ACPIFactoryInterface(voidPtr rsp_ptr);
   ~ACPIFactoryInterface() = default;
 
   ACPIFactoryInterface& operator=(const ACPIFactoryInterface&) = default;
   ACPIFactoryInterface(const ACPIFactoryInterface&)            = default;
 
- public:
-  Bool Shutdown();  // shutdown
-  Void Reboot();    // soft-reboot
+public:
+  Bool Shutdown(); // shutdown
+  Void Reboot();   // soft-reboot
 
- public:
+public:
   /// @brief Descriptor find factory.
   /// @param signature The signature of the descriptor table (MADT, ACPI...)
   /// @return the blob inside an ErrorOr object.
@@ -41,16 +41,16 @@ class ACPIFactoryInterface final NE_POWER_FACTORY {
   /// @param checksum the data to checksum
   /// @param len it's size
   /// @return if it succeed
-  bool Checksum(const Char* checksum, SSizeT len);  // watch for collides!
+  bool Checksum(const Char* checksum, SSizeT len); // watch for collides!
 
- public:
+public:
   ErrorOr<voidPtr> operator[](const Char* signature);
 
- private:
-  VoidPtr fRsdp{nullptr};  // pointer to root descriptor.
-  SizeT   fEntries{0UL};   // number of entries, -1 tells that no invalid entries were
-                           // found.
+private:
+  VoidPtr fRsdp{nullptr}; // pointer to root descriptor.
+  SizeT   fEntries{0UL};  // number of entries, -1 tells that no invalid entries were
+                          // found.
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // !__MOD_ACPI_H__
+#endif // !__MOD_ACPI_H__

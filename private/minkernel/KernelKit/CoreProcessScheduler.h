@@ -32,14 +32,11 @@ class KernelTaskScheduler;
 class UserProcessScheduler;
 class UserProcessTeam;
 
-template <typename T>
-struct ProcessHeapTree;
+template <typename T> struct ProcessHeapTree;
 
-template <typename T>
-struct ProcessSpecialTree;
+template <typename T> struct ProcessSpecialTree;
 
-template <typename T>
-struct ProcessFileTree;
+template <typename T> struct ProcessFileTree;
 
 enum struct TreeKind : UInt32 {
   kInvalidTreeKind = 0U,
@@ -48,8 +45,7 @@ enum struct TreeKind : UInt32 {
   kTreeKindCount   = 3U,
 };
 
-template <typename T>
-struct ProcessHeapTree final {
+template <typename T> struct ProcessHeapTree final {
   static constexpr auto kHeap    = true;
   static constexpr auto kFile    = false;
   static constexpr auto kSpecial = false;
@@ -67,8 +63,7 @@ struct ProcessHeapTree final {
   struct ProcessHeapTree<T>* Next{nullptr};
 };
 
-template <typename T>
-struct ProcessFileTree final {
+template <typename T> struct ProcessFileTree final {
   static constexpr auto kHeap    = false;
   static constexpr auto kFile    = true;
   static constexpr auto kSpecial = false;
@@ -88,8 +83,7 @@ struct ProcessFileTree final {
   struct ProcessFileTree<T>* Next{nullptr};
 };
 
-template <typename T>
-struct ProcessSpecialTree final {
+template <typename T> struct ProcessSpecialTree final {
   static constexpr auto kHeap    = false;
   static constexpr auto kFile    = false;
   static constexpr auto kSpecial = true;
@@ -203,7 +197,7 @@ using ProcessID = Int64;
 /// @note For User manager, tells where we run the code.
 /***********************************************************************************/
 enum struct ProcessLevelRing : Int32 {
-  kRingInvalid = -1,
+  kRingInvalid   = -1,
   kRingStdUser   = 100,
   kRingSuperUser = 200,
   kRingGuestUser = 500,
@@ -221,7 +215,7 @@ using ImagePtr = VoidPtr;
 struct ProcessImage final {
   explicit ProcessImage() = default;
 
- private:
+private:
   friend UserProcess;
   friend KernelTask;
 
@@ -232,7 +226,7 @@ struct ProcessImage final {
   ImagePtr fBlob{};
   SizeT    fBlobSz{};
 
- public:
+public:
   Bool HasCode() const { return this->fCode != nullptr; }
 
   Bool HasImage() const { return this->fBlob != nullptr; }
@@ -256,6 +250,6 @@ struct ProcessImage final {
   SizeT LeakBlobSz() const { return this->fBlobSz; }
 };
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

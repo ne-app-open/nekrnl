@@ -14,7 +14,7 @@
 
 namespace Boot {
 class BootDeviceSATA final {
- public:
+public:
   explicit BootDeviceSATA();
   ~BootDeviceSATA() = default;
 
@@ -38,9 +38,9 @@ class BootDeviceSATA final {
 
   SATATrait& Leak();
 
- private:
+private:
   SATATrait mTrait;
 };
-}  // namespace Boot
+} // namespace Boot
 
 #endif

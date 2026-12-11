@@ -61,6 +61,6 @@ namespace Indexer {
     }
   }
 
-}  // namespace Indexer
+} // namespace Indexer
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

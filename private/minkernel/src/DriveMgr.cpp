@@ -19,7 +19,7 @@
 /***********************************************************************************/
 
 namespace Ne::Kernel {
-  
+
 #if defined(__ATA_PIO__) || defined(__ATA_DMA__)
 STATIC UInt16 kATAIO     = 0U;
 STATIC UInt8  kATAMaster = 0U;
@@ -101,7 +101,7 @@ Void io_drv_init(DriveTrait::DrivePacket& pckt) {
   drv_std_init(kAHCIPortsImplemented);
 
   pckt.fPacketGood = kAHCIPortsImplemented > 0;
-#endif  // if defined(__ATA_PIO__) || defined (__ATA_DMA__)
+#endif // if defined(__ATA_PIO__) || defined (__ATA_DMA__)
 }
 
 /// @brief Gets the drive kind (ATA, SCSI, AHCI...)
@@ -217,7 +217,7 @@ namespace Probe {
     trait.fPacket.fPacketContent = nullptr;
   }
 
-}  // namespace Probe
+} // namespace Probe
 
 /// @brief Replacement for io_construct_main_drive that works with IMountpoint.
 /// @return the new drive. (returns kEPMDrive if EPM formatted)
@@ -236,4 +236,4 @@ Void io_construct_main_drive(DriveTrait& trait) {
   Probe::io_detect_drive(trait);
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

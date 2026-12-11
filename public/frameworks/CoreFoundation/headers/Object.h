@@ -15,7 +15,7 @@ namespace CF {
 class CFObject;
 
 class CFObject {
- public:
+public:
   explicit CFObject() = default;
   virtual ~CFObject() = default;
 
@@ -23,6 +23,6 @@ class CFObject {
 
   virtual const Char* Name() { return "[\"CFObject\"];"; }
 };
-}  // namespace CF
+} // namespace CF
 
 #endif

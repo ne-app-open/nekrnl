@@ -94,6 +94,6 @@ inline Bool nvme_create_io_command(HAL_NVME_QUEUE* entry, UInt64 baseAddress,
 
   return true;
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // ifndef __MODULE_NVME_H__
+#endif // ifndef __MODULE_NVME_H__

@@ -12,4 +12,4 @@ namespace Boot {
 using namespace Ne::Kernel;
 }
 
-#endif  // ! __BOOTKIT_CONFIG_H__
+#endif // ! __BOOTKIT_CONFIG_H__

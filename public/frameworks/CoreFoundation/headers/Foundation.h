@@ -14,8 +14,7 @@ union CFGuid;
 class CFProperty;
 class CFObject;
 
-template <class T>
-class CFRef;
+template <class T> class CFRef;
 class CFFont;
 struct CFPoint;
 struct CFRect;
@@ -82,6 +81,6 @@ union CFGuid _FINAL {
     UInt8  fMs4[8];
   } fUuid;
 };
-}  // namespace CF
+} // namespace CF
 
 #endif

@@ -20,24 +20,24 @@ typedef Ne::Kernel::Long   DosLong;
 
 typedef struct _DosHeader {
   Ne::Kernel::UInt8 eMagic[2];
-  DosWord       eMagLen;
-  DosWord       ePagesCount;
-  DosWord       eCrlc;
-  DosWord       eCParHdr;
-  DosWord       eMinAlloc;
-  DosWord       eMaxAlloc;
-  DosWord       eStackSeg;
-  DosWord       eStackPtr;
-  DosWord       eChksum;
-  DosWord       eIp;
-  DosWord       eCs;
-  DosWord       eLfarlc;
-  DosWord       eOvno;
-  DosWord       eRes[4];
-  DosWord       eOemid;
-  DosWord       eOeminfo;
-  DosWord       eRes2[10];
-  DosLong       eLfanew;
+  DosWord           eMagLen;
+  DosWord           ePagesCount;
+  DosWord           eCrlc;
+  DosWord           eCParHdr;
+  DosWord           eMinAlloc;
+  DosWord           eMaxAlloc;
+  DosWord           eStackSeg;
+  DosWord           eStackPtr;
+  DosWord           eChksum;
+  DosWord           eIp;
+  DosWord           eCs;
+  DosWord           eLfarlc;
+  DosWord           eOvno;
+  DosWord           eRes[4];
+  DosWord           eOemid;
+  DosWord           eOeminfo;
+  DosWord           eRes2[10];
+  DosLong           eLfanew;
 } DosHeader, *DosHeaderPtr;
 
 #endif /* ifndef KERNEL_KIT_MSDOS_H */

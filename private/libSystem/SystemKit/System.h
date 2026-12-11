@@ -32,11 +32,11 @@
 #endif
 
 enum {
-    kAccountInvalid,
-    kAccountChild = 0x67,
-    kAccountTeen,
-    kAccountAdult,
-    kAccountTypeAgeCount = 3,
+  kAccountInvalid,
+  kAccountChild = 0x67,
+  kAccountTeen,
+  kAccountAdult,
+  kAccountTypeAgeCount = 3,
 };
 
 enum {
@@ -55,8 +55,8 @@ enum {
 /// @brief Reference type, used for all references in the system, such as file descriptors, dylib
 /// handles, thread handles, etc.
 struct REF_TYPE _FINAL {
-  UInt64  __hash;  /// @brief Hash of the syscall
-  VoidPtr __self;  /// @brief Syscall self value.
+  UInt64  __hash; /// @brief Hash of the syscall
+  VoidPtr __self; /// @brief Syscall self value.
 };
 
 // ------------------------------------------------------------------------------------------ //
@@ -448,4 +448,4 @@ IMPORT_C Bool UserIsOfAdultAge(_Input SInt32 uid);
 
 IMPORT_C SInt32 UserGetAccountAgeType(_Input SInt32 uid);
 
-#endif  // ifndef SYSTEMKIT_SYSTEM_H
+#endif // ifndef SYSTEMKIT_SYSTEM_H

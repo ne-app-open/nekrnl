@@ -63,11 +63,12 @@ EXTERN_C int __cxa_guard_release(__guard* g) {
 EXTERN_C void __cxa_guard_abort(__guard* g) {
   (void) g;
 }
-}  // namespace cxxabiv1
+} // namespace cxxabiv1
 
 EXTERN_C Ne::Kernel::Void _purecall(void* self) {
-  (Ne::Kernel::Void)(Ne::Kernel::kout << "object: "
-                              << Ne::Kernel::number(reinterpret_cast<Ne::Kernel::UIntPtr>(self)));
+  (Ne::Kernel::Void)(Ne::Kernel::kout
+                     << "object: "
+                     << Ne::Kernel::number(reinterpret_cast<Ne::Kernel::UIntPtr>(self)));
   (Ne::Kernel::Void)(Ne::Kernel::kout << ", has unimplemented virtual functions.\r");
 }
 

@@ -13,13 +13,12 @@ namespace Ne::Kernel {
 /// ================================================================================
 /// @brief ErrorOr class for error handling.
 /// ================================================================================
-template <class T>
-class ErrorOr final {
- public:
+template <class T> class ErrorOr final {
+public:
   ErrorOr()  = default;
   ~ErrorOr() = default;
 
- public:
+public:
   using RefType = Ref<T>;
   using Type    = T;
   using TypePtr = T*;
@@ -52,13 +51,13 @@ class ErrorOr final {
 
   BOOL HasError() { return this->mId < kErrorSuccess; }
 
- private:
+private:
   RefType mRef;
   ErrorT  mId{0};
 };
 
 using ErrorOrAny = ErrorOr<voidPtr>;
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

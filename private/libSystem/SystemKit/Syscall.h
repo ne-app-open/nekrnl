@@ -10,7 +10,7 @@
 
 #ifndef __NE_NO_BUILTIN_STDARG
 IMPORT_C {
-#   include <stdarg.h>
+#include <stdarg.h>
 }
 #endif
 
@@ -23,6 +23,6 @@ IMPORT_C UInt64 nesys_hash_64(const Char* path);
 
 #ifndef SYSCALL_HASH
 #define SYSCALL_HASH(str) nesys_hash_64(str)
-#endif  // !SYSCALL_HASH
+#endif // !SYSCALL_HASH
 
 #endif

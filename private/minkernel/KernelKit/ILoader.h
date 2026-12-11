@@ -18,13 +18,13 @@ namespace Ne::Kernel {
 /// @brief The ILoader interface is used to make dynamic loader contracts (such as: MSCOFF, PEF).
 /// @author Amlal El Mahrouss
 class ILoader {
- public:
+public:
   explicit ILoader() = default;
   virtual ~ILoader() = default;
 
   NE_COPY_DEFAULT(ILoader)
 
- public:
+public:
   virtual _Output ErrorOr<VoidPtr> GetBlob() { return ErrorOr<VoidPtr>{}; }
   virtual _Output const Char*      AsString() { return "(null)"; }
   virtual _Output const Char*      MIME() { return "*/*"; }
@@ -35,6 +35,6 @@ class ILoader {
   }
 };
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

@@ -12,9 +12,8 @@
 
 namespace Ne::Kernel {
 
-template <class T, SizeT N>
-class Array final {
- public:
+template <class T, SizeT N> class Array final {
+public:
   explicit Array() = default;
   ~Array()         = default;
 
@@ -34,15 +33,14 @@ class Array final {
 
   explicit operator bool() { return !this->Empty(); }
 
- private:
+private:
   T fArray[N];
 };
 
-template <class ValueType>
-inline auto make_array(ValueType& val) -> auto {
+template <class ValueType> inline auto make_array(ValueType& val) -> auto {
   return Array<ValueType, ARRAY_SIZE(val)>{val};
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

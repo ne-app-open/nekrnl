@@ -28,39 +28,39 @@ namespace Ne::Kernel {
 /// \brief PEF loader class.
 ///
 class PEFLoader NE_EXEC_LOADER {
- private:
+private:
   explicit PEFLoader() = delete;
 
- public:
+public:
   explicit PEFLoader(const VoidPtr blob, const SizeT len);
   explicit PEFLoader(const Char* path);
   ~PEFLoader() override;
 
- public:
+public:
   NE_COPY_DEFAULT(PEFLoader)
 
- public:
+public:
   const Char* Path() override;
   const Char* AsString() override;
   const Char* MIME() override;
 
- public:
+public:
   ErrorOr<VoidPtr> FindStart() override;
   ErrorOr<VoidPtr> FindSymbol(const Char* name, Int32 kind) override;
   ErrorOr<VoidPtr> GetBlob() override;
 
- public:
+public:
   bool  IsLoaded();
   SizeT BlobSz() const { return fCachedBlobSz; }
 
- private:
+private:
 #ifdef __FSKIT_INCLUDES_NEFS__
   OwnPtr<FileStream<Char, NeFileSystemMgr>> fFile;
 #elif defined(__FSKIT_INCLUDES_OPENHEFS__)
   OwnPtr<FileStream<Char, HeFileSystemMgr>> fFile;
 #else
   OwnPtr<FileStream<Char>> fFile;
-#endif  // __FSKIT_INCLUDES_NEFS__
+#endif // __FSKIT_INCLUDES_NEFS__
 
   Ref<KString> fPath;
   ErrorOrAny   fCachedBlob;
@@ -72,6 +72,6 @@ class PEFLoader NE_EXEC_LOADER {
 
 ProcessID rtl_create_user_process(PEFLoader& exec, const UserProcess::ExecutableKind& procKind);
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // ifndef KERNELKIT_CODEMGR_PEF_H
+#endif // ifndef KERNELKIT_CODEMGR_PEF_H

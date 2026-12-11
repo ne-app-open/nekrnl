@@ -49,4 +49,4 @@ Void mp_hang_thread(HAL::StackFrame* stack) {
   stack->R15 = stack->IP;
   stack->IP  = 0UL;
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

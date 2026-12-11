@@ -17,8 +17,7 @@ inline void ort_string_append(CharKind* lhs, const CharKind* rhs, Int32 cur) {
   }
 }
 
-template <typename CharKind, Int MinSz>
-inline CharKind* KBasicString<CharKind, MinSz>::Data() {
+template <typename CharKind, Int MinSz> inline CharKind* KBasicString<CharKind, MinSz>::Data() {
   return this->fData;
 }
 
@@ -27,8 +26,7 @@ inline const CharKind* KBasicString<CharKind, MinSz>::CData() const {
   return const_cast<const CharKind*>(this->fData);
 }
 
-template <typename CharKind, Int MinSz>
-inline SizeT KBasicString<CharKind, MinSz>::Length() const {
+template <typename CharKind, Int MinSz> inline SizeT KBasicString<CharKind, MinSz>::Length() const {
   return this->fDataSz;
 }
 
@@ -173,4 +171,4 @@ inline const CharKind* KStringBuilder::Format(const CharKind* fmt, const CharKin
 
   return ret;
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

@@ -15,6 +15,6 @@ EXTERN_C {
 #include <FirmwareKit/EFI/EFI.h>
 }
 
-}  // namespace Firmware::Detail::EFI
+} // namespace Firmware::Detail::EFI
 
 #endif

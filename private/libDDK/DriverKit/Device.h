@@ -29,14 +29,14 @@ enum {
 
 /// @brief Ne::Kernel Device driver.
 typedef struct _DDK_DEVICE DDK_FINAL {
-  char d_name[DDK_DEVICE_NAME_LEN];  // the device name. Could be /./DEVICE_NAME/
+  char d_name[DDK_DEVICE_NAME_LEN]; // the device name. Could be /./DEVICE_NAME/
   int  d_type;
   int  d_subtype;
-  void* (*d_read)(void* arg, int len);  // read from device.
+  void* (*d_read)(void* arg, int len); // read from device.
   void (*d_write)(void* arg, int len);
-  void (*d_wait)(void);                             // write to device.
-  struct _DDK_DEVICE* (*d_open)(const char* path);  // open device.
-  void (*d_close)(struct _DDK_DEVICE* dev);         // close device.
+  void (*d_wait)(void);                            // write to device.
+  struct _DDK_DEVICE* (*d_open)(const char* path); // open device.
+  void (*d_close)(struct _DDK_DEVICE* dev);        // close device.
   void (*d_seek)(struct _DDK_DEVICE* dev, size_t off);
   size_t (*d_tell)(struct _DDK_DEVICE* dev);
 } DDK_DEVICE, *DDK_DEVICE_PTR;

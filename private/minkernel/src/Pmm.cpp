@@ -26,7 +26,7 @@ Pmm::~Pmm() = default;
 /***********************************************************************************/
 Ref<PTEWrapper> Pmm::RequestPage(Boolean user, Boolean readWrite) {
   PTEWrapper pt = fPageMgr.Leak().Request(user, readWrite, NO, kPageSize, 0);
-  
+
   if (pt.Present()) {
     return {pt};
   }
@@ -75,6 +75,6 @@ Boolean Pmm::ToggleShare(Ref<PTEWrapper> PageRef, Boolean Enable) {
   return true;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 // END

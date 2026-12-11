@@ -89,7 +89,7 @@ namespace Detail {
 
     return heap_info_ptr->fMagic == kHeapMgrMagic && heap_info_ptr->fPresent;
   }
-}  // namespace Detail
+} // namespace Detail
 
 STATIC PageMgr kPageMgr;
 
@@ -99,9 +99,9 @@ STATIC PageMgr kPageMgr;
 /// @param user User enable bit.
 /// @return The newly allocated pointer.
 _Output VoidPtr mm_alloc_ptr(SizeT sz, Bool wr, Bool user, SizeT pad_amount) {
-  STATIC Bool       kAllocationLocked = false;
+  STATIC Bool kAllocationLocked = false;
   while (kAllocationLocked);
-  
+
   auto sz_fix = sz;
 
   if (sz_fix == 0) return nullptr;
@@ -111,8 +111,7 @@ _Output VoidPtr mm_alloc_ptr(SizeT sz, Bool wr, Bool user, SizeT pad_amount) {
   /// @note the block has to cover both headers, not just ours.
   sz_fix += Detail::kHeapMgrHdrSz;
 
-  PTEWrapper wrapper = kPageMgr.Request(wr, user, 
-                  No, sz_fix, pad_amount);
+  PTEWrapper wrapper = kPageMgr.Request(wr, user, No, sz_fix, pad_amount);
 
   Detail::MM_INFORMATION_BLOCK_PTR heap_info_ptr =
       reinterpret_cast<Detail::MM_INFORMATION_BLOCK_PTR>(wrapper.VirtualAddress() +
@@ -120,7 +119,7 @@ _Output VoidPtr mm_alloc_ptr(SizeT sz, Bool wr, Bool user, SizeT pad_amount) {
 
   heap_info_ptr->fSize  = sz_fix;
   heap_info_ptr->fMagic = kHeapMgrMagic;
-  heap_info_ptr->fCRC32 = 0U;  // dont fill it for now.
+  heap_info_ptr->fCRC32 = 0U; // dont fill it for now.
   heap_info_ptr->fOffset =
       reinterpret_cast<UIntPtr>(heap_info_ptr) + sizeof(Detail::MM_INFORMATION_BLOCK);
   heap_info_ptr->fPage      = No;
@@ -269,6 +268,6 @@ _Output Boolean mm_protect_ptr(VoidPtr heap_ptr) {
   return No;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 // END

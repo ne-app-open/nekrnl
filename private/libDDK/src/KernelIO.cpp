@@ -23,7 +23,7 @@ DDK_EXTERN void kprint(const char* message) {
   if (*message == 0) return;
 
   size_t index{};
-  size_t len   = ::kstrlen(message);
+  size_t len = ::kstrlen(message);
 
   while (index < len) {
     ::kputc(message[index]);

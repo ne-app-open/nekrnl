@@ -39,4 +39,4 @@ PropertyId& Property::GetValue() {
   return fValue;
 }
 
-}  // namespace Ne::Kernel::CF
+} // namespace Ne::Kernel::CF

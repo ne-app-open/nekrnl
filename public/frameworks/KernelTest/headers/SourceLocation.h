@@ -14,13 +14,13 @@ class KTSourceLocation;
 /// @brief SourceLocation class for Ne::Kernel Test Framework.
 /// ================================================================================
 class KTSourceLocation _FINAL CF_OBJECT {
- public:
+public:
   KTSourceLocation()           = delete;
   ~KTSourceLocation() override = default;
 
   LIBSYS_COPY_DELETE(KTSourceLocation);
 
- public:
+public:
   KTSourceLocation(const Char*, const SInt32 = 0UL);
 
   CF::CFString& File() { return mFile; }
@@ -28,7 +28,7 @@ class KTSourceLocation _FINAL CF_OBJECT {
 
   CF::CFString operator()();
 
- private:
+private:
   CF::CFString mFile{4096};
   SInt32       mLine{0U};
 };

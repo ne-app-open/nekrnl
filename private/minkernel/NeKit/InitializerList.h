@@ -11,9 +11,8 @@
 
 namespace Ne::Kernel {
 // \brief Initalizer List object for containers.
-template <class Type, SizeT N>
-class InitializerList final {
- public:
+template <class Type, SizeT N> class InitializerList final {
+public:
   InitializerList() = delete;
 
   explicit InitializerList(const Type* list) {
@@ -38,12 +37,11 @@ class InitializerList final {
 
   Type* operator*() { return this->begin(); }
 
- private:
+private:
   Type fList[N];
 };
 
-template <class T, SizeT N>
-using ErrorOrList = ErrorOr<InitializerList<T, N>>;
-}  // namespace Ne::Kernel
+template <class T, SizeT N> using ErrorOrList = ErrorOr<InitializerList<T, N>>;
+} // namespace Ne::Kernel
 
 #endif

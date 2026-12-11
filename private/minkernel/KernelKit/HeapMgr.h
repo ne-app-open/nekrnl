@@ -57,8 +57,8 @@ UInt64 mm_get_ptr_flags(VoidPtr heap_ptr);
 /// @return the size in bytes, 0 if the pointer is null.
 SizeT mm_get_ptr_size(VoidPtr heap_ptr);
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #include "HeapMgr.inl"
 
-#endif  // !INC_KERNEL_HEAP_H
+#endif // !INC_KERNEL_HEAP_H

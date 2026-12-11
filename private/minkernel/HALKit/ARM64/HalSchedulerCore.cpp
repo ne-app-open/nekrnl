@@ -7,7 +7,7 @@
 
 namespace Ne::Kernel {
 
-  /// @brief Wakes up thread.
+/// @brief Wakes up thread.
 /// Wakes up thread from the hang state.
 Void mp_wakeup_thread(HAL::StackFrame* stack) {
   MUST_PASS(stack);
@@ -21,4 +21,4 @@ Void mp_hang_thread(HAL::StackFrame* stack) {
   MUST_PASS(stack->IP);
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
