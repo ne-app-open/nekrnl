@@ -140,20 +140,27 @@ EXTERN_C void idt_handle_ud(Ne::Kernel::UIntPtr rsp) {
 }
 
 /// @brief Enter syscall from assembly (libSystem only)
-/// @param stack the stack pushed from assembly routine.
-/// @return nothing.
+/// @param rcx_hash FNV-1a hash of the routine name.
+/// @param rdx_arg1 first argument (may be unused).
+/// @param r8_arg2 second argument (may be unused).
+/// @param r9_arg3 third argument (may be unused).
+/// @return the handler's result pointer, handed back to libSystem in rax.
 EXTERN_C Ne::Kernel::VoidPtr hal_system_call_enter(Ne::Kernel::UIntPtr rcx_hash,
-                                                   Ne::Kernel::UIntPtr rdx_syscall_arg) {
+                                                   Ne::Kernel::UIntPtr rdx_arg1,
+                                                   Ne::Kernel::UIntPtr r8_arg2,
+                                                   Ne::Kernel::UIntPtr r9_arg3) {
   hal_idt_send_eoi(50);
 
+  /// @note any logged-in user may call libSystem, kernel calls (int 51) stay root only.
   if (!Ne::Kernel::kCurrentUser) return nullptr;
-  if (!rdx_syscall_arg || !rcx_hash) return nullptr;
+  if (!rcx_hash) return nullptr;
 
   for (SizeT i = 0UL; i < kMaxDispatchCallCount; ++i) {
     if (kSysCalls[i].fHooked && rcx_hash == kSysCalls[i].fHash) {
       if (!kSysCalls[i].fProc) break;
 
-      return (kSysCalls[i].fProc)((Ne::Kernel::VoidPtr) rdx_syscall_arg);
+      return (kSysCalls[i].fProc)((Ne::Kernel::VoidPtr) rdx_arg1, (Ne::Kernel::VoidPtr) r8_arg2,
+                                  (Ne::Kernel::VoidPtr) r9_arg3);
     }
   }
 

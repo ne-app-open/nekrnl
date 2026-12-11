@@ -20,19 +20,19 @@ static SInt32 test_thread_proc_with_arg(SInt32 argc, Char** argv) {
 /// \note Thread creation tests
 
 KT_DECL_TEST(ThrCreateThreadValid, []() -> bool {
-  auto thread = ThrCreateThread("test_thread", test_thread_proc, 0, 0);
+  auto thread = ThrCreateThread("test_thread", test_thread_proc, 0, nullptr, 0);
   if (!thread) return NO;
   ThrJoinThread(thread);
   return YES;
 });
 
 KT_DECL_TEST(ThrCreateThreadNull, []() -> bool {
-  auto thread = ThrCreateThread(nullptr, nullptr, 0, 0);
+  auto thread = ThrCreateThread(nullptr, nullptr, 0, nullptr, 0);
   return thread == nullptr;
 });
 
 KT_DECL_TEST(ThrCreateThreadWithName, []() -> bool {
-  auto thread = ThrCreateThread("named_thread", test_thread_proc, 0, 0);
+  auto thread = ThrCreateThread("named_thread", test_thread_proc, 0, nullptr, 0);
   if (!thread) return NO;
   ThrJoinThread(thread);
   return YES;
@@ -41,7 +41,7 @@ KT_DECL_TEST(ThrCreateThreadWithName, []() -> bool {
 /// \note Thread lifecycle tests
 
 KT_DECL_TEST(ThrJoinThreadValid, []() -> bool {
-  auto thread = ThrCreateThread("join_test", test_thread_proc, 0, 0);
+  auto thread = ThrCreateThread("join_test", test_thread_proc, 0, nullptr, 0);
   if (!thread) return NO;
 
   SInt32 result = ThrJoinThread(thread);
@@ -49,7 +49,7 @@ KT_DECL_TEST(ThrJoinThreadValid, []() -> bool {
 });
 
 KT_DECL_TEST(ThrDetachThreadValid, []() -> bool {
-  auto thread = ThrCreateThread("detach_test", test_thread_proc, 0, 0);
+  auto thread = ThrCreateThread("detach_test", test_thread_proc, 0, nullptr, 0);
   if (!thread) return NO;
 
   SInt32 result = ThrDetachThread(thread);
@@ -57,7 +57,7 @@ KT_DECL_TEST(ThrDetachThreadValid, []() -> bool {
 });
 
 KT_DECL_TEST(ThrYieldThreadValid, []() -> bool {
-  auto thread = ThrCreateThread("yield_test", test_thread_proc, 0, 0);
+  auto thread = ThrCreateThread("yield_test", test_thread_proc, 0, nullptr, 0);
   if (!thread) return NO;
 
   SInt32 result = ThrYieldThread(thread);
@@ -69,7 +69,7 @@ KT_DECL_TEST(ThrYieldThreadValid, []() -> bool {
 /// \note Thread exit tests
 
 KT_DECL_TEST(ThrExitThreadValid, []() -> bool {
-  auto thread = ThrCreateThread("exit_test", test_thread_proc, 0, 0);
+  auto thread = ThrCreateThread("exit_test", test_thread_proc, 0, nullptr, 0);
   if (!thread) return NO;
 
   SInt32 result = ThrExitThread(thread, 0);
@@ -77,7 +77,7 @@ KT_DECL_TEST(ThrExitThreadValid, []() -> bool {
 });
 
 KT_DECL_TEST(ThrExitThreadWithCode, []() -> bool {
-  auto thread = ThrCreateThread("exit_code_test", test_thread_proc, 0, 0);
+  auto thread = ThrCreateThread("exit_code_test", test_thread_proc, 0, nullptr, 0);
   if (!thread) return NO;
 
   SInt32 result = ThrExitThread(thread, 42);
@@ -87,15 +87,19 @@ KT_DECL_TEST(ThrExitThreadWithCode, []() -> bool {
 /// \note Thread argument tests
 
 KT_DECL_TEST(ThrCreateThreadWithArgs, []() -> bool {
-  auto thread = ThrCreateThread("args_test", test_thread_proc_with_arg, 1, 0);
+  static Char  arg0[] = "args_test";
+  static Char* argv[2] = {};
+  argv[0]              = arg0;
+
+  auto thread = ThrCreateThread("args_test", test_thread_proc_with_arg, 1, argv, 0);
   if (!thread) return NO;
   ThrJoinThread(thread);
   return YES;
 });
 
 KT_DECL_TEST(ThrCreateThreadMultiple, []() -> bool {
-  auto thread1 = ThrCreateThread("multi_test_1", test_thread_proc, 0, 0);
-  auto thread2 = ThrCreateThread("multi_test_2", test_thread_proc, 0, 0);
+  auto thread1 = ThrCreateThread("multi_test_1", test_thread_proc, 0, nullptr, 0);
+  auto thread2 = ThrCreateThread("multi_test_2", test_thread_proc, 0, nullptr, 0);
 
   if (!thread1 || !thread2) return NO;
 

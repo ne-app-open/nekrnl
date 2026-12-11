@@ -67,7 +67,10 @@ namespace HAL {
 }  // namespace HAL
 }  // namespace Ne::Kernel
 
-using rt_syscall_proc = Ne::Kernel::VoidPtr (*)(Ne::Kernel::VoidPtr);
+/// @brief System call handler: receives up to three arguments, returns a pointer to its result.
+/// @note Unused arguments are undefined, the handler must only read the ones its stub passes.
+using rt_syscall_proc = Ne::Kernel::VoidPtr (*)(Ne::Kernel::VoidPtr, Ne::Kernel::VoidPtr,
+                                                Ne::Kernel::VoidPtr);
 
 /// @brief System Call Dispatch.
 struct HAL_DISPATCH_ENTRY final {
@@ -98,6 +101,9 @@ struct HAL_KERNEL_DISPATCH_ENTRY final {
 inline Ne::Kernel::Array<HAL_DISPATCH_ENTRY, kMaxDispatchCallCount> kSysCalls;
 
 inline Ne::Kernel::Array<HAL_KERNEL_DISPATCH_ENTRY, kMaxDispatchCallCount> kKernCalls;
+
+/// @brief Registers every libSystem handler into kSysCalls, see common/SystemCallsImpl.
+EXTERN_C Ne::Kernel::Void rt_install_system_calls(Ne::Kernel::Void);
 
 /// @brief FNV-64 of a call name.
 /// @note must stay bit for bit identical to libSystem's nesys_hash_64.

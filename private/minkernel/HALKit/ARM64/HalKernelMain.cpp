@@ -75,6 +75,12 @@ EXTERN_C void hal_init_platform(Ne::Kernel::HEL::BootInfoHeader* handover_hdr) {
 
   Ne::Kernel::user_init_std(kHandoverHeader->f_RecoverMode);
 
+  /// @note handlers must be in place before the first user process can trap.
+  rt_install_system_calls();
+
+  /// @note boot is done, drop the root user.
+  Ne::Kernel::user_end_boot();
+
   while (YES);
 }
 #endif

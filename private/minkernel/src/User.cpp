@@ -156,6 +156,9 @@ Bool User::IsGuestUser() {
 /// @param recovery make a recovery user when asked to.
 ////////////////////////////////////////////////////////////
 
+/// @brief Whether user_init_std was asked for a recovery user.
+STATIC Bool kBootRecovery = NO;
+
 Void user_init_std(const Bool& recovery) {
   /// @note heap, not function local statics. Those need guard variables and an
   /// atexit thunk, and this kernel's implementations of both are homegrown.
@@ -167,17 +170,35 @@ Void user_init_std(const Bool& recovery) {
     return;
   }
 
-  if (recovery)
-    kCurrentUser = new User(UserRingKind::kRingRecoveryUser, kRecoveryUserName);
-  else
-    kCurrentUser = kGuest;
-
-  MUST_PASS(kCurrentUser);
+  /// @note boot runs as root, user_end_boot downgrades it once boot is done.
+  kCurrentUser  = kRootUser;
+  kBootRecovery = recovery;
 
   kHostUser = nullptr;
 
   (Void)(kout << "user_init_std: " << kRootUser->Name() << kendl);
   (Void)(kout << "user_init_std: " << kCurrentUser->Name() << kendl);
+}
+
+////////////////////////////////////////////////////////////
+/// @brief Downgrades kCurrentUser from the root user once boot is done.
+/// @note the new user is a std user, or a recovery user when booted in recovery mode.
+////////////////////////////////////////////////////////////
+
+Void user_end_boot(Void) {
+  if (kCurrentUser != kRootUser) return;
+
+  User* user = kBootRecovery ? new User(UserRingKind::kRingRecoveryUser, kRecoveryUserName)
+                             : new User(UserRingKind::kRingStdUser, kStdUserName);
+
+  if (!user) {
+    ke_stop(RUNTIME_CHECK_UNEXCPECTED, "Ran out of memory for the boot user.");
+    return;
+  }
+
+  kCurrentUser = user;
+
+  (Void)(kout << "user_end_boot: " << kCurrentUser->Name() << kendl);
 }
 
 }  // namespace Ne::Kernel

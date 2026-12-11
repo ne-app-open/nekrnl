@@ -29,6 +29,7 @@
 #define kRootUserName "NE.APP/MGMT/root"
 #define kGuestUserName "NE.APP/GUEST/guest"
 #define kRecoveryUserName "NE.APP/GUEST/recov"
+#define kStdUserName "NE.APP/STD/user"
 
 #define kUsersDir "/users/"
 
@@ -124,6 +125,10 @@ inline UserPtr kDLLUser = nullptr;
 /// @brief Bind the built-in users.
 /// @param recovery make a recovery user when asked to.
 Void user_init_std(const Bool& recovery);
+
+/// @brief Downgrades kCurrentUser from the root user once boot is done.
+/// @note the new user is a std user, or a recovery user when booted in recovery mode.
+Void user_end_boot(Void);
 
 }  // namespace Ne::Kernel
 

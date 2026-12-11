@@ -52,6 +52,11 @@ Int32 mm_set_ptr_flags(VoidPtr heap_ptr, UInt64 flags);
 /// @param heap_ptr the pointer to get.
 UInt64 mm_get_ptr_flags(VoidPtr heap_ptr);
 
+/// @brief Gets the usable size of a heap pointer.
+/// @param heap_ptr the pointer to get.
+/// @return the size in bytes, 0 if the pointer is null.
+SizeT mm_get_ptr_size(VoidPtr heap_ptr);
+
 }  // namespace Ne::Kernel
 
 #include "HeapMgr.inl"

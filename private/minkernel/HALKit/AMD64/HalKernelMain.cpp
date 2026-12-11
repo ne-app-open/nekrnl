@@ -262,8 +262,11 @@ STATIC Ne::Kernel::Void pmmi_self_test(Ne::Kernel::Void) {
 #endif  // __DEBUG__
 
 /// @brief Liveness probe, returns the handover magic to its caller.
-STATIC Ne::Kernel::VoidPtr ke_ping(Ne::Kernel::VoidPtr arg) {
-  NE_UNUSED(arg);
+STATIC Ne::Kernel::VoidPtr ke_ping(Ne::Kernel::VoidPtr arg1, Ne::Kernel::VoidPtr arg2,
+                                   Ne::Kernel::VoidPtr arg3) {
+  NE_UNUSED(arg1);
+  NE_UNUSED(arg2);
+  NE_UNUSED(arg3);
   return (Ne::Kernel::VoidPtr) kHandoverMagic;
 }
 
@@ -283,6 +286,9 @@ EXTERN_C Ne::Kernel::Void hal_real_init(Ne::Kernel::Void) {
   user_init_std(kHandoverHeader->f_RecoverMode);
 
   ke_install_syscall("ke_ping", ke_ping);
+
+  /// @note handlers must be in place before the first user process can trap.
+  rt_install_system_calls();
 
   STATIC Char* kCanary = new Char[512];
   if (!kCanary) return;
@@ -325,6 +331,9 @@ EXTERN_C Ne::Kernel::Void hal_real_init(Ne::Kernel::Void) {
 
   /// @note SwitchTeam overwrites the whole team, switching again here would
   /// discard the process we just spawned.
+
+  /// @note boot is done, drop the root user.
+  user_end_boot();
 
   ke_stop(RUNTIME_CHECK_BOOTSTRAP, "Bug-Check failed at Kernel Main in HAL.");
   while (YES) rt_cli();
