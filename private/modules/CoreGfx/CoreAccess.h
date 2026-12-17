@@ -16,10 +16,9 @@ namespace FB {
 
 using namespace Ne::Kernel;
 
-template <SizeT N, typename NType>
-struct CGVec;
+template <SizeT N, typename NType> struct CGVec;
 
-class CGAccessibiltyHelper ;
+class CGAccessibiltyHelper;
 
 /// @brief Video Accessbility Helper.
 /// Use this when dealing with video diemensions.
@@ -27,18 +26,16 @@ class CGAccessibiltyHelper final {
   explicit CGAccessibiltyHelper() = default;
   ~CGAccessibiltyHelper()         = default;
 
- public:
+public:
   NE_COPY_DELETE(CGAccessibiltyHelper)
 
   static UInt64 Width() { return kHandoverHeader->f_GOP.f_Width; }
   static UInt64 Height() { return kHandoverHeader->f_GOP.f_Height; }
-  
 };
 
-template <SizeT N, typename NType>
-struct CGVec final {
-  NType fVec[N]    = {};
-  
+template <SizeT N, typename NType> struct CGVec final {
+  NType fVec[N] = {};
+
 public:
   explicit CGVec() = default;
   ~CGVec()         = default;
@@ -55,6 +52,6 @@ using CGVec3U64 = CGVec<3, UInt64>;
 using CGVec2U64 = CGVec<2, UInt64>;
 using CGVec4U64 = CGVec<4, UInt64>;
 
-}  // namespace FB
+} // namespace FB
 
-#endif  // !CORE_GFX_ACCESSIBILITY_H_
+#endif // !CORE_GFX_ACCESSIBILITY_H_

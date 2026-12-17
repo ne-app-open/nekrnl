@@ -88,7 +88,7 @@ voidPtr rt_set_memory(voidPtr src, UInt32 value, Size len) {
 Int32 rt_copy_memory(const voidPtr src, voidPtr dst, Size len) {
   if (!len) return 0;
   if (!src || !dst) return -1;
-  
+
   auto s = reinterpret_cast<const UInt8*>(src);
   auto d = reinterpret_cast<UInt8*>(dst);
 
@@ -161,4 +161,4 @@ Char* rt_string_has_char(Char* str, Char ch) {
   while (*str && *str != ch) ++str;
   return (*str == ch) ? str : nullptr;
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

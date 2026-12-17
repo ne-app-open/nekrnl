@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2024-2026, Amlal El Mahrouss (amlal@nekernel.org)
+
 /// \file memory.test.cc
 /// \brief Memory Manager API tests.
 /// \author Amlal El Mahrouss (amlal at nekernel dot org)
@@ -55,15 +58,16 @@ KT_DECL_TEST(MmFillMemoryPattern, []() -> bool {
 KT_DECL_TEST(MmFillMemoryNull, []() -> bool { return MmFillMemory(nullptr, 10, 0xFF) == nullptr; });
 
 KT_DECL_TEST(MmCmpMemoryEqual, []() -> bool {
-  char buf1[8] = {1, 2, 3, 4, 5, 6, 7, 8};
-  char buf2[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+  /// \note string literals instead of brace lists: commas would split the KT_DECL_TEST arguments.
+  char buf1[] = "\x01\x02\x03\x04\x05\x06\x07\x08";
+  char buf2[] = "\x01\x02\x03\x04\x05\x06\x07\x08";
 
   return MmCmpMemory(buf1, buf2, 8) == 0;
 });
 
 KT_DECL_TEST(MmCmpMemoryNotEqual, []() -> bool {
-  char buf1[8] = {1, 2, 3, 4, 5, 6, 7, 8};
-  char buf2[8] = {1, 2, 3, 9, 5, 6, 7, 8};
+  char buf1[] = "\x01\x02\x03\x04\x05\x06\x07\x08";
+  char buf2[] = "\x01\x02\x03\x09\x05\x06\x07\x08";
 
   return MmCmpMemory(buf1, buf2, 8) != 0;
 });

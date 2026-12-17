@@ -7,7 +7,7 @@
 
 #ifndef INC_KERNEL_HEAP_H
 #include <KernelKit/HeapMgr.h>
-#endif  // !INC_KERNEL_HEAP_H
+#endif // !INC_KERNEL_HEAP_H
 
 namespace Ne::Kernel {
 
@@ -27,10 +27,9 @@ inline BOOL mm_new_class(_Input _Output T** cls, _Input Args&&... args) {
 
 /// @brief Delete and nullify C++ class.
 /// @param cls The class to delete.
-template <typename T>
-inline Void mm_delete_class(_Input _Output T** cls) {
+template <typename T> inline Void mm_delete_class(_Input _Output T** cls) {
   delete *cls;
   *cls = nullptr;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

@@ -94,6 +94,6 @@ inline Void rtl_dma_flush(VoidPtr ptr, SizeT size_buffer) {
   }
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

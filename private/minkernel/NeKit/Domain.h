@@ -9,8 +9,7 @@
 #include <NeKit/Config.h>
 
 namespace Ne::Kernel {
-template <class Type>
-struct IsDefined final {
+template <class Type> struct IsDefined final {
   using ResultType    = Type;
   using ResultTypeRef = Type&;
   using TypeRef       = ResultTypeRef;
@@ -20,15 +19,13 @@ struct IsDefined final {
   static constexpr bool kValue = true;
 };
 
-template <>
-struct IsDefined<nullPtr> final {
+template <> struct IsDefined<nullPtr> final {
   static constexpr bool kValue = false;
 };
 
 using NullDomain = IsDefined<nullPtr>;
 
-template <class Type>
-using Domain = IsDefined<Type>;
-}  // namespace Ne::Kernel
+template <class Type> using Domain = IsDefined<Type>;
+} // namespace Ne::Kernel
 
-#endif  // !__NE_KIT_DOMAIN_H__
+#endif // !__NE_KIT_DOMAIN_H__

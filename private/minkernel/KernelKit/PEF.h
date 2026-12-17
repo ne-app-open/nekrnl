@@ -108,6 +108,6 @@ enum {
   kPefLinkerID = 0x1,
   kPefCount    = 4,
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif /* ifndef KERNELKIT_PEF_H */

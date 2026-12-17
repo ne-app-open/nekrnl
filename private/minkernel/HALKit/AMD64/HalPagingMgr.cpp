@@ -5,8 +5,8 @@
 
 #include <HALKit/AMD64/Paging.h>
 #include <HALKit/AMD64/Processor.h>
-#include <KernelKit/DebugOutput.h>
 #include <HALKit/Generic/PhysicalMemory.h>
+#include <KernelKit/DebugOutput.h>
 
 namespace Ne::Kernel::HAL {
 namespace Detail {
@@ -15,19 +15,19 @@ namespace Detail {
     UInt64 Present : 1;
     UInt64 Wr : 1;
     UInt64 User : 1;
-    UInt64 Pwt : 1;  // Page-level Write-Through
-    UInt64 Pcd : 1;  // Page-level Cache Disable
+    UInt64 Pwt : 1; // Page-level Write-Through
+    UInt64 Pcd : 1; // Page-level Cache Disable
     UInt64 Accessed : 1;
     UInt64 Dirty : 1;
-    UInt64 Pat : 1;  // Page Attribute Table (or PS for PDE)
+    UInt64 Pat : 1; // Page Attribute Table (or PS for PDE)
     UInt64 Global : 1;
-    UInt64 Ignored1 : 3;          // Available to software
-    UInt64 PhysicalAddress : 40;  // Physical page frame address (bits 12–51)
-    UInt64 Ignored2 : 7;          // More software bits / reserved
-    UInt64 ProtectionKey : 4;     // Optional (if PKU enabled)
-    UInt64 Nx : 1;                // No Execute, bit 63
+    UInt64 Ignored1 : 3;         // Available to software
+    UInt64 PhysicalAddress : 40; // Physical page frame address (bits 12–51)
+    UInt64 Ignored2 : 7;         // More software bits / reserved
+    UInt64 ProtectionKey : 4;    // Optional (if PKU enabled)
+    UInt64 Nx : 1;               // No Execute, bit 63
   };
-}  // namespace Detail
+} // namespace Detail
 
 /***********************************************************************************/
 /// @brief Build page tables of our own and run on them.
@@ -36,10 +36,10 @@ namespace Detail {
 /***********************************************************************************/
 EXTERN_C UIntPtr mm_init_kernel_tables(UIntPtr limit) {
   constexpr UIntPtr kEntries   = 512;
-  constexpr UIntPtr kLargePage = 0x200000;    // 2 MiB
-  constexpr UIntPtr kGiB       = 0x40000000;  // one PDPT entry's reach
-  constexpr UIntPtr kTablePerm = 0x3;         // present + writable
-  constexpr UIntPtr kLeafPerm  = 0x83;        // present + writable + PS
+  constexpr UIntPtr kLargePage = 0x200000;   // 2 MiB
+  constexpr UIntPtr kGiB       = 0x40000000; // one PDPT entry's reach
+  constexpr UIntPtr kTablePerm = 0x3;        // present + writable
+  constexpr UIntPtr kLeafPerm  = 0x83;       // present + writable + PS
 
   auto pml4_pa = pmmi_alloc_frame();
 
@@ -178,7 +178,7 @@ EXTERN_C UInt64* mm_walk_page(UIntPtr root, UIntPtr virtual_address, Bool alloc)
 
   /// @note privileges are ANDed down the walk, so every table on the way has to be
   /// permissive and the leaf carries the real policy.
-  constexpr UInt64 kTablePerm = 0x7;  // present + writable + user
+  constexpr UInt64 kTablePerm = 0x7; // present + writable + user
 
   if (!root) return nullptr;
 
@@ -290,4 +290,4 @@ EXTERN_C UIntPtr mm_unmap_page(VoidPtr virtual_address) {
 
   return frame;
 }
-}  // namespace Ne::Kernel::HAL
+} // namespace Ne::Kernel::HAL

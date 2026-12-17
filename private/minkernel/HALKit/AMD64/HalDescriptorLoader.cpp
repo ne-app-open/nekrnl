@@ -9,8 +9,8 @@
 
 namespace Ne::Kernel::HAL {
 namespace Detail {
-  STATIC ::Ne::Kernel::Detail::AMD64::InterruptDescriptorAMD64 kInterruptVectorTable[kKernelIdtSize] =
-      {};
+  STATIC ::Ne::Kernel::Detail::AMD64::InterruptDescriptorAMD64
+      kInterruptVectorTable[kKernelIdtSize] = {};
 
   /// @brief Is this vector callable from ring 3?
   STATIC Bool idt_is_user_gate(const SizeT vec) {
@@ -21,7 +21,7 @@ namespace Detail {
   STATIC UInt8 idt_stack_of(const SizeT vec) {
     return (vec == kDoubleFaultId || vec == kPageFaultId) ? kFaultStackId : 0;
   }
-}  // namespace Detail
+} // namespace Detail
 
 /// @brief Loads the provided Global Descriptor Table.
 /// @param gdt
@@ -29,7 +29,7 @@ namespace Detail {
 Void GDTLoader::Load(Register64& gdt) {
 #ifndef __NE_MODULAR_KERNEL_COMPONENTS__
   hal_load_gdt(gdt);
-#endif  // __NE_MODULAR_KERNEL_COMPONENTS__
+#endif // __NE_MODULAR_KERNEL_COMPONENTS__
 }
 
 Void IDTLoader::Load(Register64& idt) {
@@ -59,7 +59,7 @@ Void IDTLoader::Load(Register64& idt) {
 
   hal_load_idt(idt);
   rt_sti();
-#endif  // __NE_MODULAR_KERNEL_COMPONENTS__
+#endif // __NE_MODULAR_KERNEL_COMPONENTS__
 
   return;
 }
@@ -79,4 +79,4 @@ void IDTLoader::Load(Ref<Register64>& idt) {
 
   IDTLoader::Load(idt.Leak());
 }
-}  // namespace Ne::Kernel::HAL
+} // namespace Ne::Kernel::HAL

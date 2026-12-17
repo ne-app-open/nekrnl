@@ -94,4 +94,4 @@ Void ATADeviceInterface::SetMaster(const UInt16& drv) {
   this->fMaster = drv;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

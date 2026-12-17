@@ -25,13 +25,13 @@ class IDiskSwap;
 /// @note The class only supports the NeFS as of right now, as it is using forks to write data into
 /// disk.
 class IDiskSwap final {
- public:
+public:
   IDiskSwap()  = default;
   ~IDiskSwap() = default;
 
   NE_COPY_DEFAULT(IDiskSwap)
 
- public:
+public:
   /***********************************************************************************/
   /// @brief Write memory chunk onto disk.
   /// @param data the data packet.
@@ -44,7 +44,8 @@ class IDiskSwap final {
   /// @param data the data packet length.
   /// @return Whether the swap was fetched to disk, or not.
   /***********************************************************************************/
-  _Output SwapDiskHdr* Read(const UIntPtr& offset, SizeT data_len, const Char* name = kSwapPageFilePath);
+  _Output SwapDiskHdr* Read(const UIntPtr& offset, SizeT data_len,
+                            const Char* name = kSwapPageFilePath);
 };
 
 /// @brief Swap disk header, containing information about the held virtual memory.
@@ -66,6 +67,6 @@ typedef struct SwapDiskHdr final {
   UInt8   fBlob[1];
 } PACKED ALIGN(8) SwapDiskHdr, *SwapDiskHdrPtr;
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

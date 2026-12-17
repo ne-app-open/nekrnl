@@ -4,13 +4,11 @@
 // Official repository: https://github.com/ne-app-eu/krnl
 
 namespace Ne::Kernel {
-template <class T>
-T* DMAWrapper::operator->() {
+template <class T> T* DMAWrapper::operator->() {
   return this->fAddress;
 }
 
-template <class T>
-T* DMAWrapper::Get(UIntPtr offset) {
+template <class T> T* DMAWrapper::Get(UIntPtr offset) {
   return reinterpret_cast<T*>((UIntPtr) this->fAddress + offset);
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

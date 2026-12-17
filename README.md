@@ -1,6 +1,6 @@
 <!-- Read Me of Ne.app Kernel -->
 
-# Ne.app Kernel 🏗️
+# Ne.app Kernel (Part of NeANT) 🏗️
 
 > [!NOTE]
 > On Windows, you will need to use the setup link at:
@@ -15,9 +15,9 @@
 <a href="https://github.com/ne-app-eu/krnl/actions/workflows/libddk-build.yml/badge.svg"><img src="https://github.com/ne-app-eu/krnl/actions/workflows/libddk-build.yml/badge.svg?style=for-the-badge" alt="CI 3"></a>
 <a href="https://github.com/ne-app-eu/krnl/actions/workflows/libsystem-build.yml/badge.svg"><img src="https://github.com/ne-app-eu/krnl/actions/workflows/libsystem-build.yml/badge.svg?style=for-the-badge" alt="CI 4"></a>
 
-The Modular Operating System Kernel for NeAnt.
+The Modular Operating System Kernel for the NeANT system.
 
-## Getting Started
+## Getting Started:
 
 ### **Requirements**
 

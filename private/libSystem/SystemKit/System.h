@@ -9,13 +9,44 @@
 #include <SystemKit/Macros.h>
 
 /// @brief TTY device path.
+#ifndef kPrintDevicePath
 #define kPrintDevicePath "/devices/tty{}{}"
+#endif
 
 /// @brief Secure TTY device path.
+#ifndef kSecurePrintDevicePath
 #define kSecurePrintDevicePath "/devices/stty{}{}"
+#endif
 
 /// @brief Laser-disc path (Blu-ray, DVD, CD, etc.)
+#ifndef kCDDevicePath
 #define kCDDevicePath "/devices/dvd{}{}"
+#endif
+
+#ifndef LdrGetDylibSymbol
+#define LdrGetDylibSymbol LdrGetDylibSymbolFromHandle
+#endif
+
+#ifndef UserIsAdult
+#define UserIsAdult UserIsOfAdultAge
+#endif
+
+enum {
+  kAccountInvalid,
+  kAccountChild = 0x67,
+  kAccountTeen,
+  kAccountAdult,
+  kAccountTypeAgeCount = 3,
+};
+
+enum {
+  kPowerCodeInvalid  = 0,
+  kPowerCodeShutdown = 12,
+  kPowerCodeReboot,
+  kPowerCodeSleep,
+  kPowerCodeWake,
+  kPowerCodeCount = kPowerCodeWake - kPowerCodeShutdown + 1,
+};
 
 // ------------------------------------------------------------------------------------------ //
 /// @brief Types API.
@@ -24,9 +55,13 @@
 /// @brief Reference type, used for all references in the system, such as file descriptors, dylib
 /// handles, thread handles, etc.
 struct REF_TYPE _FINAL {
-  UInt64  __hash;  /// @brief Hash of the syscall
-  VoidPtr __self;  /// @brief Syscall self value.
+  UInt64  __hash; /// @brief Hash of the syscall
+  VoidPtr __self; /// @brief Syscall self value.
 };
+
+// ------------------------------------------------------------------------------------------ //
+/// @brief References alias.
+// ------------------------------------------------------------------------------------------ //
 
 typedef REF_TYPE* Ref;
 
@@ -40,6 +75,9 @@ typedef Ref MutexRef;
 typedef Ref EventRef;
 typedef Ref SemaphoreRef;
 
+typedef SInt32 AffinityRef;
+typedef UInt64 ProcessRef;
+
 // ------------------------------------------------------------------------------------------ //
 /// @brief Dynamic Loader API.
 // ------------------------------------------------------------------------------------------ //
@@ -49,10 +87,6 @@ typedef Ref SemaphoreRef;
 /// @param dll_handle the Dylib handle.
 /// @return the proc pointer.
 IMPORT_C VoidPtr LdrGetDylibSymbolFromHandle(_Input const Char* symbol, _Input Ref dll_handle);
-
-#ifndef LdrGetDylibSymbol
-#define LdrGetDylibSymbol LdrGetDylibSymbolFromHandle
-#endif
 
 /// @brief Open Dylib handle.
 /// @param path dll path.
@@ -312,15 +346,6 @@ IMPORT_C VoidPtr EvtDispatchEvent(_Input const Char* event_name, _Input VoidPtr 
 // Power API.
 // ------------------------------------------------------------------------------------------ //
 
-enum {
-  kPowerCodeInvalid  = 0,
-  kPowerCodeShutdown = 12,
-  kPowerCodeReboot,
-  kPowerCodeSleep,
-  kPowerCodeWake,
-  kPowerCodeCount = kPowerCodeWake - kPowerCodeShutdown + 1,
-};
-
 IMPORT_C SInt32 PwrReadCode(_Output SInt32 code);
 
 IMPORT_C SInt32 PwrSendCode(_Output SInt32 code);
@@ -354,9 +379,6 @@ IMPORT_C IORef PrintGet(const Char* path);
 // ------------------------------------------------------------------------------------------ //
 // @brief Scheduler/Debug API.
 // ------------------------------------------------------------------------------------------ //
-
-typedef SInt32 AffinityRef;
-typedef UInt64 ProcessRef;
 
 IMPORT_C SInt32 SchedSetAffinity(_Input ProcessRef, SInt32 req, _Input AffinityRef*);
 
@@ -422,20 +444,8 @@ IMPORT_C SInt32 SemClose(_Input SemaphoreRef sem);
 // @brief User AgeAuth API.
 // ------------------------------------------------------------------------------------------ //
 
-#ifndef UserIsAdult
-#define UserIsAdult UserIsOfAdultAge
-#endif
-
 IMPORT_C Bool UserIsOfAdultAge(_Input SInt32 uid);
-
-enum {
-    kAccountInvalid,
-    kAccountChild = 0x67,
-    kAccountTeen,
-    kAccountAdult,
-    kAccountTypeAgeCount = 3,
-};
 
 IMPORT_C SInt32 UserGetAccountAgeType(_Input SInt32 uid);
 
-#endif  // ifndef SYSTEMKIT_SYSTEM_H
+#endif // ifndef SYSTEMKIT_SYSTEM_H

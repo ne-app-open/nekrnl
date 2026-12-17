@@ -13,18 +13,18 @@ namespace Ne::Kernel {
 
 /// \brief TOML Object Handle
 class TOMLObject final {
- public:
+public:
   explicit TOMLObject() = delete;
   ~TOMLObject()         = default;
 
   STATIC TOMLObject kNull;
 
- private:
-  Bool    mUndefined{YES};  // is this instance undefined?
+private:
+  Bool    mUndefined{YES}; // is this instance undefined?
   KString mKey;
   KString mValue;
 };
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

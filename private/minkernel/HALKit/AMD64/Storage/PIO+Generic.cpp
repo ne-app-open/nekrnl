@@ -223,7 +223,7 @@ namespace Detail {
                       (Char*) disk->fPacket.fPacketContent, kATASectorSize,
                       disk->fPacket.fPacketSize);
   }
-}  // namespace Detail
+} // namespace Detail
 
 /// @brief Acquires a new PIO device with drv_index in mind.
 /// @param drv_index The drive index to assign.
@@ -236,7 +236,7 @@ ErrorOr<ATADeviceInterface> sk_acquire_ata_device(Int32 drv_index) {
 
   return ErrorOr<ATADeviceInterface>(device);
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #ifdef __ATA_PIO__
 

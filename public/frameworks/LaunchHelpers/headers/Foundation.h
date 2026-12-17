@@ -43,6 +43,6 @@ using LHLaunchInfoPtr = LHLaunchInfo*;
 /// @brief Get launch information.
 /// @return the launch information structure.
 CF::CFRef<LHLaunchInfo> LHGetLaunchInfo(Void);
-}  // namespace LaunchHelpers
+} // namespace LaunchHelpers
 
 #endif

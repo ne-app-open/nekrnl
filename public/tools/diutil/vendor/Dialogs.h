@@ -18,44 +18,44 @@
 #define WIN32_LEAN_AND_MEAN 1
 #endif
 #include <commdlg.h>
+#include <future> // std::async
 #include <shellapi.h>
 #include <shlobj.h>
-#include <shobjidl.h>  // IFileDialog
+#include <shobjidl.h> // IFileDialog
 #include <strsafe.h>
-#include <userenv.h>  // GetUserProfileDirectory()
+#include <userenv.h> // GetUserProfileDirectory()
 #include <windows.h>
-#include <future>  // std::async
 
 #elif __EMSCRIPTEN__
 #include <emscripten.h>
 
 #else
 #ifndef _POSIX_C_SOURCE
-#define _POSIX_C_SOURCE 2  // for popen()
+#define _POSIX_C_SOURCE 2 // for popen()
 #endif
 #ifdef __APPLE__
 #ifndef _DARWIN_C_SOURCE
 #define _DARWIN_C_SOURCE
 #endif
 #endif
-#include <fcntl.h>     // fcntl()
-#include <pwd.h>       // getpwnam()
-#include <sys/stat.h>  // stat()
-#include <sys/wait.h>  // waitpid()
-#include <unistd.h>    // read(), pipe(), dup2(), getuid()
-#include <csignal>     // ::kill, std::signal
-#include <cstdio>      // popen()
-#include <cstdlib>     // std::getenv()
+#include <csignal>    // ::kill, std::signal
+#include <cstdio>     // popen()
+#include <cstdlib>    // std::getenv()
+#include <fcntl.h>    // fcntl()
+#include <pwd.h>      // getpwnam()
+#include <sys/stat.h> // stat()
+#include <sys/wait.h> // waitpid()
+#include <unistd.h>   // read(), pipe(), dup2(), getuid()
 #endif
 
-#include <chrono>    // std::chrono
-#include <iostream>  // std::ostream
-#include <map>       // std::map
-#include <memory>    // std::shared_ptr
-#include <regex>     // std::regex
-#include <set>       // std::set
-#include <string>    // std::string
-#include <thread>    // std::mutex, std::this_thread
+#include <chrono>   // std::chrono
+#include <iostream> // std::ostream
+#include <map>      // std::map
+#include <memory>   // std::shared_ptr
+#include <regex>    // std::regex
+#include <set>      // std::set
+#include <string>   // std::string
+#include <thread>   // std::mutex, std::this_thread
 
 // Versions of mingw64 g++ up to 9.3.0 do not have a complete IFileDialog
 #ifndef PFD_HAS_IFILEDIALOG
@@ -119,13 +119,13 @@ inline bool operator&(opt a, opt b) {
 // The settings class, only exposing to the user a way to set verbose mode
 // and to force a rescan of installed desktop helpers (zenity, kdialog…).
 class settings {
- public:
+public:
   static bool available();
 
   static void verbose(bool value);
   static void rescan();
 
- protected:
+protected:
   explicit settings(bool resync = false);
 
   bool check_program(std::string const& program);
@@ -163,7 +163,7 @@ namespace internal {
   class executor {
     friend class dialog;
 
-   public:
+  public:
     // High level function to get the result of a command
     std::string result(int* exit_code = nullptr);
 
@@ -181,11 +181,11 @@ namespace internal {
 
     ~executor();
 
-   protected:
+  protected:
     bool ready(int timeout = default_wait_timeout);
     void stop();
 
-   private:
+  private:
     bool        m_running = false;
     std::string m_stdout;
     int         m_exit_code = -1;
@@ -204,49 +204,48 @@ namespace internal {
   };
 
   class platform {
-   protected:
+  protected:
 #if _WIN32
     // Helper class around LoadLibraryA() and GetProcAddress() with some safety
     class dll {
-     public:
+    public:
       dll(std::string const& name);
       ~dll();
 
-      template <typename T>
-      class proc {
-       public:
+      template <typename T> class proc {
+      public:
         proc(dll const& lib, std::string const& sym)
             : m_proc(reinterpret_cast<T*>((void*) ::GetProcAddress(lib.handle, sym.c_str()))) {}
 
         operator bool() const { return m_proc != nullptr; }
         operator T*() const { return m_proc; }
 
-       private:
+      private:
         T* m_proc;
       };
 
-     private:
+    private:
       HMODULE handle;
     };
 
     // Helper class around CoInitialize() and CoUnInitialize()
     class ole32_dll : public dll {
-     public:
+    public:
       ole32_dll();
       ~ole32_dll();
       bool is_initialized();
 
-     private:
+    private:
       HRESULT m_state;
     };
 
     // Helper class around CreateActCtx() and ActivateActCtx()
     class new_style_context {
-     public:
+    public:
       new_style_context();
       ~new_style_context();
 
-     private:
+    private:
       HANDLE    create();
       ULONG_PTR m_cookie = 0;
     };
@@ -254,11 +253,11 @@ namespace internal {
   };
 
   class dialog : protected settings, protected platform {
-   public:
+  public:
     bool ready(int timeout = default_wait_timeout) const;
     bool kill() const;
 
-   protected:
+  protected:
     explicit dialog();
 
     std::vector<std::string> desktop_helper() const;
@@ -274,7 +273,7 @@ namespace internal {
   };
 
   class file_dialog : public dialog {
-   protected:
+  protected:
     enum type {
       open,
       save,
@@ -284,7 +283,7 @@ namespace internal {
     file_dialog(type in_type, std::string const& title, std::string const& default_path = "",
                 std::vector<std::string> const& filters = {}, opt options = opt::none);
 
-   protected:
+  protected:
     std::string              string_result();
     std::vector<std::string> vector_result();
 
@@ -301,14 +300,14 @@ namespace internal {
 #endif
   };
 
-}  // namespace internal
+} // namespace internal
 
 //
 // The path class provides some platform-specific path constants
 //
 
 class path : protected internal::platform {
- public:
+public:
   static std::string home();
   static std::string separator();
 };
@@ -318,7 +317,7 @@ class path : protected internal::platform {
 //
 
 class notify : public internal::dialog {
- public:
+public:
   notify(std::string const& title, std::string const& message, icon _icon = icon::info);
 };
 
@@ -327,13 +326,13 @@ class notify : public internal::dialog {
 //
 
 class message : public internal::dialog {
- public:
+public:
   message(std::string const& title, std::string const& text, choice _choice = choice::ok_cancel,
           icon _icon = icon::info);
 
   button result();
 
- private:
+private:
   // Some extra logic to map the exit code to button number
   std::map<int, button> m_mappings;
 };
@@ -343,7 +342,7 @@ class message : public internal::dialog {
 //
 
 class open_file : public internal::file_dialog {
- public:
+public:
   open_file(std::string const& title, std::string const& default_path = "",
             std::vector<std::string> const& filters = {"All Files", "*"}, opt options = opt::none);
 
@@ -360,7 +359,7 @@ class open_file : public internal::file_dialog {
 };
 
 class save_file : public internal::file_dialog {
- public:
+public:
   save_file(std::string const& title, std::string const& default_path = "",
             std::vector<std::string> const& filters = {"All Files", "*"}, opt options = opt::none);
 
@@ -377,7 +376,7 @@ class save_file : public internal::file_dialog {
 };
 
 class select_folder : public internal::file_dialog {
- public:
+public:
   select_folder(std::string const& title, std::string const& default_path = "",
                 opt options = opt::none);
 
@@ -475,7 +474,7 @@ namespace internal {
 #endif
   }
 
-}  // namespace internal
+} // namespace internal
 
 // settings implementation
 
@@ -642,7 +641,7 @@ inline bool internal::executor::kill() {
   }
 #elif __EMSCRIPTEN__ || __NX__
   // FIXME: do something
-  return false;  // cannot kill
+  return false; // cannot kill
 #else
   ::kill(m_pid, SIGKILL);
 #endif
@@ -711,7 +710,7 @@ inline void internal::executor::start_process(std::vector<std::string> const& co
     std::vector<char*> args;
     std::transform(command.cbegin(), command.cend(), std::back_inserter(args),
                    [](std::string const& s) { return const_cast<char*>(s.c_str()); });
-    args.push_back(nullptr);  // null-terminate argv[]
+    args.push_back(nullptr); // null-terminate argv[]
 
     execvp(args[0], args.data());
     exit(1);
@@ -755,7 +754,7 @@ inline bool internal::executor::ready(int timeout /* = default_wait_timeout */) 
   (void) timeout;
 #else
   char    buf[BUFSIZ];
-  ssize_t received = read(m_fd, buf, BUFSIZ);  // Flawfinder: ignore
+  ssize_t received = read(m_fd, buf, BUFSIZ); // Flawfinder: ignore
   if (received > 0) {
     m_stdout += std::string(buf, received);
     return false;
@@ -795,7 +794,7 @@ inline internal::platform::dll::dll(std::string const& name)
 inline internal::platform::dll::~dll() {
   if (handle) ::FreeLibrary(handle);
 }
-#endif  // _WIN32
+#endif // _WIN32
 
 // ole32_dll implementation
 
@@ -861,7 +860,7 @@ inline HANDLE internal::platform::new_style_context::create() {
 
   return ::CreateActCtxA(&act_ctx);
 }
-#endif  // _WIN32
+#endif // _WIN32
 
 // dialog implementation
 
@@ -889,35 +888,35 @@ inline std::vector<std::string> internal::dialog::desktop_helper() const {
 
 inline std::string internal::dialog::buttons_to_name(choice _choice) {
   switch (_choice) {
-    case choice::ok_cancel:
-      return "okcancel";
-    case choice::yes_no:
-      return "yesno";
-    case choice::yes_no_cancel:
-      return "yesnocancel";
-    case choice::retry_cancel:
-      return "retrycancel";
-    case choice::abort_retry_ignore:
-      return "abortretryignore";
-    /* case choice::ok: */ default:
-      return "ok";
+  case choice::ok_cancel:
+    return "okcancel";
+  case choice::yes_no:
+    return "yesno";
+  case choice::yes_no_cancel:
+    return "yesnocancel";
+  case choice::retry_cancel:
+    return "retrycancel";
+  case choice::abort_retry_ignore:
+    return "abortretryignore";
+  /* case choice::ok: */ default:
+    return "ok";
   }
 }
 
 inline std::string internal::dialog::get_icon_name(icon _icon) {
   switch (_icon) {
-    case icon::warning:
-      return "warning";
-    case icon::error:
-      return "error";
-    case icon::question:
-      return "question";
-    // Zenity wants "information" but WinForms wants "info"
-    /* case icon::info: */ default:
+  case icon::warning:
+    return "warning";
+  case icon::error:
+    return "error";
+  case icon::question:
+    return "question";
+  // Zenity wants "information" but WinForms wants "info"
+  /* case icon::info: */ default:
 #if _WIN32
-      return "info";
+    return "info";
 #else
-      return "information";
+    return "information";
 #endif
   }
 }
@@ -1094,17 +1093,17 @@ inline internal::file_dialog::file_dialog(type in_type, std::string const& title
   if (is_osascript()) {
     std::string script = "set ret to choose";
     switch (in_type) {
-      case type::save:
-        script += " file name";
-        break;
-      case type::open:
-      default:
-        script += " file";
-        if (options & opt::multiselect) script += " with multiple selections allowed";
-        break;
-      case type::folder:
-        script += " folder";
-        break;
+    case type::save:
+      script += " file name";
+      break;
+    case type::open:
+    default:
+      script += " file";
+      if (options & opt::multiselect) script += " with multiple selections allowed";
+      break;
+    case type::folder:
+      script += " folder";
+      break;
     }
 
     if (default_path.size()) {
@@ -1186,15 +1185,15 @@ inline internal::file_dialog::file_dialog(type in_type, std::string const& title
     if (options & opt::multiselect) command.push_back("--multiple");
   } else if (is_kdialog()) {
     switch (in_type) {
-      case type::save:
-        command.push_back("--getsavefilename");
-        break;
-      case type::open:
-        command.push_back("--getopenfilename");
-        break;
-      case type::folder:
-        command.push_back("--getexistingdirectory");
-        break;
+    case type::save:
+      command.push_back("--getsavefilename");
+      break;
+    case type::open:
+      command.push_back("--getopenfilename");
+      break;
+    case type::folder:
+      command.push_back("--getexistingdirectory");
+      break;
     }
     if (options & opt::multiselect) {
       command.push_back("--multiple");
@@ -1253,9 +1252,9 @@ inline std::vector<std::string> internal::file_dialog::vector_result() {
 inline int CALLBACK internal::file_dialog::bffcallback(HWND hwnd, UINT uMsg, LPARAM, LPARAM pData) {
   auto inst = (file_dialog*) pData;
   switch (uMsg) {
-    case BFFM_INITIALIZED:
-      SendMessage(hwnd, BFFM_SETSELECTIONW, TRUE, (LPARAM) inst->m_wdefault_path.c_str());
-      break;
+  case BFFM_INITIALIZED:
+    SendMessage(hwnd, BFFM_SETSELECTIONW, TRUE, (LPARAM) inst->m_wdefault_path.c_str());
+    break;
   }
   return 0;
 }
@@ -1328,7 +1327,7 @@ inline std::string internal::file_dialog::select_folder_vista(IFileDialog* ifd, 
 
 inline notify::notify(std::string const& title, std::string const& message,
                       icon _icon /* = icon::info */) {
-  if (_icon == icon::question)  // Not supported by notifications
+  if (_icon == icon::question) // Not supported by notifications
     _icon = icon::info;
 
 #if _WIN32
@@ -1371,15 +1370,15 @@ inline notify::notify(std::string const& title, std::string const& message,
   // - NIIF_NOSOUND   Version 6.0. Do not play the associated sound. Applies only to balloon
   // ToolTips
   switch (_icon) {
-    case icon::warning:
-      nid->dwInfoFlags = NIIF_WARNING;
-      break;
-    case icon::error:
-      nid->dwInfoFlags = NIIF_ERROR;
-      break;
-    /* case icon::info: */ default:
-      nid->dwInfoFlags = NIIF_INFO;
-      break;
+  case icon::warning:
+    nid->dwInfoFlags = NIIF_WARNING;
+    break;
+  case icon::error:
+    nid->dwInfoFlags = NIIF_ERROR;
+    break;
+  /* case icon::info: */ default:
+    nid->dwInfoFlags = NIIF_INFO;
+    break;
   }
 
   ENUMRESNAMEPROC icon_enum_callback = [](HMODULE, LPCTSTR, LPTSTR lpName,
@@ -1440,39 +1439,39 @@ inline message::message(std::string const& title, std::string const& text,
   // to front. See https://github.com/samhocevar/portable-file-dialogs/issues/52
   UINT style = MB_SYSTEMMODAL;
   switch (_icon) {
-    case icon::warning:
-      style |= MB_ICONWARNING;
-      break;
-    case icon::error:
-      style |= MB_ICONERROR;
-      break;
-    case icon::question:
-      style |= MB_ICONQUESTION;
-      break;
-    /* case icon::info: */ default:
-      style |= MB_ICONINFORMATION;
-      break;
+  case icon::warning:
+    style |= MB_ICONWARNING;
+    break;
+  case icon::error:
+    style |= MB_ICONERROR;
+    break;
+  case icon::question:
+    style |= MB_ICONQUESTION;
+    break;
+  /* case icon::info: */ default:
+    style |= MB_ICONINFORMATION;
+    break;
   }
 
   switch (_choice) {
-    case choice::ok_cancel:
-      style |= MB_OKCANCEL;
-      break;
-    case choice::yes_no:
-      style |= MB_YESNO;
-      break;
-    case choice::yes_no_cancel:
-      style |= MB_YESNOCANCEL;
-      break;
-    case choice::retry_cancel:
-      style |= MB_RETRYCANCEL;
-      break;
-    case choice::abort_retry_ignore:
-      style |= MB_ABORTRETRYIGNORE;
-      break;
-    /* case choice::ok: */ default:
-      style |= MB_OK;
-      break;
+  case choice::ok_cancel:
+    style |= MB_OKCANCEL;
+    break;
+  case choice::yes_no:
+    style |= MB_YESNO;
+    break;
+  case choice::yes_no_cancel:
+    style |= MB_YESNOCANCEL;
+    break;
+  case choice::retry_cancel:
+    style |= MB_RETRYCANCEL;
+    break;
+  case choice::abort_retry_ignore:
+    style |= MB_ABORTRETRYIGNORE;
+    break;
+  /* case choice::ok: */ default:
+    style |= MB_OK;
+    break;
   }
 
   m_mappings[IDCANCEL] = button::cancel;
@@ -1495,18 +1494,18 @@ inline message::message(std::string const& title, std::string const& text,
 #elif __EMSCRIPTEN__
   std::string full_message;
   switch (_icon) {
-    case icon::warning:
-      full_message = "⚠️";
-      break;
-    case icon::error:
-      full_message = "⛔";
-      break;
-    case icon::question:
-      full_message = "❓";
-      break;
-    /* case icon::info: */ default:
-      full_message = "ℹ";
-      break;
+  case icon::warning:
+    full_message = "⚠️";
+    break;
+  case icon::error:
+    full_message = "⛔";
+    break;
+  case icon::question:
+    full_message = "❓";
+    break;
+  /* case icon::info: */ default:
+    full_message = "ℹ";
+    break;
   }
 
   full_message += ' ' + title + "\n\n" + text;
@@ -1528,67 +1527,61 @@ inline message::message(std::string const& title, std::string const& text,
         "display dialog " + osascript_quote(text) + " with title " + osascript_quote(title);
     auto if_cancel = button::cancel;
     switch (_choice) {
-      case choice::ok_cancel:
-        script +=
-            "buttons {\"OK\", \"Cancel\"}"
-            " default button \"OK\""
-            " cancel button \"Cancel\"";
-        break;
-      case choice::yes_no:
-        script +=
-            "buttons {\"Yes\", \"No\"}"
-            " default button \"Yes\""
-            " cancel button \"No\"";
-        if_cancel = button::no;
-        break;
-      case choice::yes_no_cancel:
-        script +=
-            "buttons {\"Yes\", \"No\", \"Cancel\"}"
-            " default button \"Yes\""
-            " cancel button \"Cancel\"";
-        break;
-      case choice::retry_cancel:
-        script +=
-            "buttons {\"Retry\", \"Cancel\"}"
-            " default button \"Retry\""
-            " cancel button \"Cancel\"";
-        break;
-      case choice::abort_retry_ignore:
-        script +=
-            "buttons {\"Abort\", \"Retry\", \"Ignore\"}"
-            " default button \"Abort\""
-            " cancel button \"Retry\"";
-        if_cancel = button::retry;
-        break;
-      case choice::ok:
-      default:
-        script +=
-            "buttons {\"OK\"}"
-            " default button \"OK\""
-            " cancel button \"OK\"";
-        if_cancel = button::ok;
-        break;
+    case choice::ok_cancel:
+      script += "buttons {\"OK\", \"Cancel\"}"
+                " default button \"OK\""
+                " cancel button \"Cancel\"";
+      break;
+    case choice::yes_no:
+      script += "buttons {\"Yes\", \"No\"}"
+                " default button \"Yes\""
+                " cancel button \"No\"";
+      if_cancel = button::no;
+      break;
+    case choice::yes_no_cancel:
+      script += "buttons {\"Yes\", \"No\", \"Cancel\"}"
+                " default button \"Yes\""
+                " cancel button \"Cancel\"";
+      break;
+    case choice::retry_cancel:
+      script += "buttons {\"Retry\", \"Cancel\"}"
+                " default button \"Retry\""
+                " cancel button \"Cancel\"";
+      break;
+    case choice::abort_retry_ignore:
+      script += "buttons {\"Abort\", \"Retry\", \"Ignore\"}"
+                " default button \"Abort\""
+                " cancel button \"Retry\"";
+      if_cancel = button::retry;
+      break;
+    case choice::ok:
+    default:
+      script += "buttons {\"OK\"}"
+                " default button \"OK\""
+                " cancel button \"OK\"";
+      if_cancel = button::ok;
+      break;
     }
     m_mappings[1]   = if_cancel;
-    m_mappings[256] = if_cancel;  // XXX: I think this was never correct
+    m_mappings[256] = if_cancel; // XXX: I think this was never correct
     script += " with icon ";
     switch (_icon) {
-#define PFD_OSX_ICON(n)                                         \
-  "alias ((path to library folder from system domain) as text " \
+#define PFD_OSX_ICON(n)                                                                            \
+  "alias ((path to library folder from system domain) as text "                                    \
   "& \"CoreServices:CoreTypes.bundle:Contents:Resources:" n ".icns\")"
-      case icon::info:
-      default:
-        script += PFD_OSX_ICON("ToolBarInfo");
-        break;
-      case icon::warning:
-        script += "caution";
-        break;
-      case icon::error:
-        script += "stop";
-        break;
-      case icon::question:
-        script += PFD_OSX_ICON("GenericQuestionMarkIcon");
-        break;
+    case icon::info:
+    default:
+      script += PFD_OSX_ICON("ToolBarInfo");
+      break;
+    case icon::warning:
+      script += "caution";
+      break;
+    case icon::error:
+      script += "stop";
+      break;
+    case icon::question:
+      script += PFD_OSX_ICON("GenericQuestionMarkIcon");
+      break;
 #undef PFD_OSX_ICON
     }
 
@@ -1596,58 +1589,58 @@ inline message::message(std::string const& title, std::string const& text,
     command.push_back(script);
   } else if (is_zenity()) {
     switch (_choice) {
-      case choice::ok_cancel:
-        command.insert(command.end(), {"--question", "--cancel-label=Cancel", "--ok-label=OK"});
+    case choice::ok_cancel:
+      command.insert(command.end(), {"--question", "--cancel-label=Cancel", "--ok-label=OK"});
+      break;
+    case choice::yes_no:
+      // Do not use standard --question because it causes “No” to return -1,
+      // which is inconsistent with the “Yes/No/Cancel” mode below.
+      command.insert(command.end(),
+                     {"--question", "--switch", "--extra-button=No", "--extra-button=Yes"});
+      break;
+    case choice::yes_no_cancel:
+      command.insert(command.end(), {"--question", "--switch", "--extra-button=Cancel",
+                                     "--extra-button=No", "--extra-button=Yes"});
+      break;
+    case choice::retry_cancel:
+      command.insert(command.end(),
+                     {"--question", "--switch", "--extra-button=Cancel", "--extra-button=Retry"});
+      break;
+    case choice::abort_retry_ignore:
+      command.insert(command.end(), {"--question", "--switch", "--extra-button=Ignore",
+                                     "--extra-button=Abort", "--extra-button=Retry"});
+      break;
+    case choice::ok:
+    default:
+      switch (_icon) {
+      case icon::error:
+        command.push_back("--error");
         break;
-      case choice::yes_no:
-        // Do not use standard --question because it causes “No” to return -1,
-        // which is inconsistent with the “Yes/No/Cancel” mode below.
-        command.insert(command.end(),
-                       {"--question", "--switch", "--extra-button=No", "--extra-button=Yes"});
+      case icon::warning:
+        command.push_back("--warning");
         break;
-      case choice::yes_no_cancel:
-        command.insert(command.end(), {"--question", "--switch", "--extra-button=Cancel",
-                                       "--extra-button=No", "--extra-button=Yes"});
-        break;
-      case choice::retry_cancel:
-        command.insert(command.end(),
-                       {"--question", "--switch", "--extra-button=Cancel", "--extra-button=Retry"});
-        break;
-      case choice::abort_retry_ignore:
-        command.insert(command.end(), {"--question", "--switch", "--extra-button=Ignore",
-                                       "--extra-button=Abort", "--extra-button=Retry"});
-        break;
-      case choice::ok:
       default:
-        switch (_icon) {
-          case icon::error:
-            command.push_back("--error");
-            break;
-          case icon::warning:
-            command.push_back("--warning");
-            break;
-          default:
-            command.push_back("--info");
-            break;
-        }
+        command.push_back("--info");
+        break;
+      }
     }
 
     command.insert(command.end(),
-                   {"--title", title, "--width=300", "--height=0",  // sensible defaults
-                    "--no-markup",  // do not interpret text as Pango markup
+                   {"--title", title, "--width=300", "--height=0", // sensible defaults
+                    "--no-markup", // do not interpret text as Pango markup
                     "--text", text, "--icon-name=dialog-" + get_icon_name(_icon)});
   } else if (is_kdialog()) {
     if (_choice == choice::ok) {
       switch (_icon) {
-        case icon::error:
-          command.push_back("--error");
-          break;
-        case icon::warning:
-          command.push_back("--sorry");
-          break;
-        default:
-          command.push_back("--msgbox");
-          break;
+      case icon::error:
+        command.push_back("--error");
+        break;
+      case icon::warning:
+        command.push_back("--sorry");
+        break;
+      default:
+        command.push_back("--msgbox");
+        break;
       }
     } else {
       std::string flag = "--";
@@ -1734,8 +1727,8 @@ inline std::string select_folder::result() {
   return string_result();
 }
 
-#endif  // PFD_SKIP_IMPLEMENTATION
+#endif // PFD_SKIP_IMPLEMENTATION
 
-}  // namespace pfd
+} // namespace pfd
 
 #endif

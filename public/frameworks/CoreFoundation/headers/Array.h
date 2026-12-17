@@ -9,9 +9,8 @@
 #include <SystemKit/System.h>
 
 namespace CF {
-template <class T, SizeT N>
-class CFArray _FINAL {
- public:
+template <class T, SizeT N> class CFArray _FINAL {
+public:
   explicit CFArray() = default;
   ~CFArray()         = default;
 
@@ -41,14 +40,13 @@ class CFArray _FINAL {
 
   operator bool() { return !Empty(); }
 
- private:
+private:
   T fArray[N] = {nullptr};
 };
 
-template <typename ValueType>
-inline auto make_array(ValueType val) {
+template <typename ValueType> inline auto make_array(ValueType val) {
   return CFArray<ValueType, ARRAY_SIZE(val)>{val};
 }
-}  // namespace CF
+} // namespace CF
 
 #endif

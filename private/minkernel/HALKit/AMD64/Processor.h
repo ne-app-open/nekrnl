@@ -56,16 +56,16 @@
 namespace Ne::Kernel {
 namespace Detail::AMD64 {
   struct PACKED InterruptDescriptorAMD64 final {
-    UInt16 OffsetLow;  // offset bits 0..15
-    UInt16 Selector;   // a code segment selector in GDT or LDT
+    UInt16 OffsetLow; // offset bits 0..15
+    UInt16 Selector;  // a code segment selector in GDT or LDT
     UInt8  Ist;
     UInt8  TypeAttributes;
     UInt16 OffsetMid;
     UInt32 OffsetHigh;
-    UInt32 Zero;  // reserved
+    UInt32 Zero; // reserved
   };
-}  // namespace Detail::AMD64
-}  // namespace Ne::Kernel
+} // namespace Detail::AMD64
+} // namespace Ne::Kernel
 
 namespace Ne::Kernel::HAL {
 /// @brief Memory Manager mapping flags.
@@ -106,7 +106,7 @@ struct PACKED StackFrame {
 typedef StackFrame* StackFramePtr;
 
 class InterruptDescriptor final {
- public:
+public:
   UShort Offset;
   UShort Selector;
   UChar  Ist;
@@ -122,7 +122,7 @@ class InterruptDescriptor final {
 using InterruptDescriptorArray = Array<InterruptDescriptor, 256>;
 
 class SegmentDescriptor final {
- public:
+public:
   UInt16 Base;
   UInt8  BaseMiddle;
   UInt8  BaseHigh;
@@ -136,7 +136,7 @@ class SegmentDescriptor final {
  * @brief Segment Boolean operations
  */
 class SegmentDescriptorComparator final {
- public:
+public:
   Bool IsValid(SegmentDescriptor& seg) { return seg.Base > seg.Limit; }
 
   Bool Equals(SegmentDescriptor& seg, SegmentDescriptor& segRight) {
@@ -147,13 +147,13 @@ class SegmentDescriptorComparator final {
 using SegmentArray = Array<SegmentDescriptor, 6>;
 
 class GDTLoader final {
- public:
+public:
   static Void Load(Register64& gdt);
   static Void Load(Ref<Register64>& gdt);
 };
 
 class IDTLoader final {
- public:
+public:
   static Void Load(Register64& idt);
   static Void Load(Ref<Register64>& idt);
 };
@@ -226,20 +226,20 @@ namespace Detail {
     UInt8  fFlags;
     UInt8  fBaseHigh;
   };
-}  // namespace Detail
+} // namespace Detail
 
 class LAPICDmaWrapper final {
- public:
+public:
   explicit LAPICDmaWrapper(VoidPtr base);
   ~LAPICDmaWrapper();
 
   NE_COPY_DEFAULT(LAPICDmaWrapper)
 
- public:
+public:
   UInt32 Read(UInt16 reg);
   Void   Write(UInt16 reg, UInt32 value);
 
- private:
+private:
   VoidPtr fApic{nullptr};
 };
 
@@ -284,7 +284,7 @@ EXTERN_C Void rt_std();
 EXTERN_C UIntPtr mm_get_page_addr(VoidPtr virtual_address);
 
 EXTERN_C Int32 mm_memory_fence(VoidPtr virtual_address);
-}  // namespace Ne::Kernel::HAL
+} // namespace Ne::Kernel::HAL
 
 EXTERN_C Ne::Kernel::Void idt_handle_generic(Ne::Kernel::UIntPtr rsp);
 EXTERN_C Ne::Kernel::Void idt_handle_gpf(Ne::Kernel::UIntPtr rsp);
@@ -297,6 +297,6 @@ EXTERN_C ATTRIBUTE(naked) Ne::Kernel::Void hal_load_gdt(Ne::Kernel::HAL::Registe
 inline Ne::Kernel::VoidPtr kKernelBitMpStart = nullptr;
 inline Ne::Kernel::SizeT   kKernelBitMpSize  = 0UL;
 
-#endif  // __NE_AMD64__ */
+#endif // __NE_AMD64__ */
 
 #endif

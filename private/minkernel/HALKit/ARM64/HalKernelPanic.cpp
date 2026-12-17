@@ -20,7 +20,7 @@
 namespace Ne::Kernel {
 /// @brief Dumping factory class.
 class RecoveryFactory final {
- public:
+public:
   STATIC Void Recover();
 };
 
@@ -72,7 +72,7 @@ void ke_runtime_check(bool expr, const Char* file, const Char* line) {
     (Void)(kout << "Kernel_Panic_FILE: " << file << kendl);
     (Void)(kout << "Kernel_Panic_LINE: " << line << kendl);
 
-    ke_stop(RUNTIME_CHECK_FAILED, file);  // Runtime Check failed
+    ke_stop(RUNTIME_CHECK_FAILED, file); // Runtime Check failed
   }
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

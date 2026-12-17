@@ -22,4 +22,4 @@ BOOL ACPIFactoryInterface::Shutdown() {
 Void ACPIFactoryInterface::Reboot() {
   apm_send_io_command(kAPMPowerCommandReboot);
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

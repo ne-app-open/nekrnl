@@ -19,10 +19,10 @@ enum struct PciConfigKind : UShort {
 
 /// @brief Device interface class
 class Device final {
- public:
+public:
   Device() = default;
 
- public:
+public:
   Device(UShort bus, UShort device, UShort function, UInt32 bar);
 
   Device& operator=(const Device&) = default;
@@ -30,27 +30,25 @@ class Device final {
 
   ~Device();
 
- public:
+public:
   UInt Read(UInt bar, Size szData);
   void Write(UInt bar, UIntPtr data, Size szData);
 
- public:
+public:
   operator bool();
 
- public:
-  template <typename T>
-  UInt Read(UInt bar) {
+public:
+  template <typename T> UInt Read(UInt bar) {
     STATIC_PASS(sizeof(T) <= sizeof(UInt32), "64-bit PCI addressing is unsupported");
     return Read(bar, sizeof(T));
   }
 
-  template <typename T>
-  void Write(UInt bar, UIntPtr data) {
+  template <typename T> void Write(UInt bar, UIntPtr data) {
     STATIC_PASS(sizeof(T) <= sizeof(UInt32), "64-bit PCI addressing is unsupported");
     Write(bar, data, sizeof(T));
   }
 
- public:
+public:
   UInt16  DeviceId();
   UShort  VendorId();
   UShort  InterfaceId();
@@ -60,18 +58,18 @@ class Device final {
   UChar   HeaderType();
   UIntPtr Bar(UInt32 bar_in);
 
- public:
+public:
   void EnableMmio();
-  void BecomeBusMaster();  // for PCI-DMA, PC-DMA does not need that.
+  void BecomeBusMaster(); // for PCI-DMA, PC-DMA does not need that.
 
   UShort Vendor();
 
- private:
+private:
   UShort fBus;
   UShort fDevice;
   UShort fFunction;
   UInt32 fBar;
 };
-}  // namespace Ne::Kernel::PCI
+} // namespace Ne::Kernel::PCI
 
 #endif

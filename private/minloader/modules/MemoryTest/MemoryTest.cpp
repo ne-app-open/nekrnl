@@ -12,7 +12,8 @@
 #endif
 
 EXTERN_C Int32 MemoryTestModuleMain(Ne::Kernel::HEL::BootInfoHeader* handover) {
-  ::fw_init_efi(static_cast<EfiSystemTable*>(handover->f_FirmwareCustomTables[Ne::Kernel::HEL::kHandoverTableST]));
+  ::fw_init_efi(static_cast<EfiSystemTable*>(
+      handover->f_FirmwareCustomTables[Ne::Kernel::HEL::kHandoverTableST]));
 
   Boot::BootTextWriter writer;
   writer.Write("MemoryTest: Testing Memory...\r");
@@ -23,7 +24,7 @@ EXTERN_C Int32 MemoryTestModuleMain(Ne::Kernel::HEL::BootInfoHeader* handover) {
 
   auto prev = *mem;
   *mem      = kMemoryTestVal;
-  
+
   if (*mem != kMemoryTestVal) {
     return kEfiFail;
   }

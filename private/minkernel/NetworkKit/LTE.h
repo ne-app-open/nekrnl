@@ -9,4 +9,4 @@
 #include <NeKit/Config.h>
 #include <NeKit/KString.h>
 
-#endif  // ifndef INC_NETWORK_LTE_H
+#endif // ifndef INC_NETWORK_LTE_H

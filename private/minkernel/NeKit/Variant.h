@@ -14,7 +14,7 @@
 
 namespace Ne::Kernel {
 class Variant final {
- public:
+public:
   enum struct VariantKind : Int {
     kInvalid = 0,
     kString  = 200,
@@ -26,15 +26,15 @@ class Variant final {
     kCount = kSwap - kString + 1,
   };
 
- public:
+public:
   explicit Variant() = delete;
 
- public:
+public:
   NE_COPY_DEFAULT(Variant)
 
   ~Variant() = default;
 
- public:
+public:
   template <typename CharKind>
   explicit Variant(KBasicString<CharKind>* stringView)
       : fPtr((VoidPtr) stringView), fKind(VariantKind::kString) {}
@@ -45,7 +45,7 @@ class Variant final {
   explicit Variant(SwapDiskHdr* ptr) : fPtr(ptr), fKind(VariantKind::kSwap) {}
   explicit Variant(VoidPtr ptr) : fPtr(ptr), fKind(VariantKind::kBlob) {}
 
- public:
+public:
   KString ToString();
 
   /// ========================================================================
@@ -54,16 +54,15 @@ class Variant final {
   /// ========================================================================
   RefAny Leak();
 
-  template <typename T>
-  T* As();
+  template <typename T> T* As();
 
   VariantKind& Kind();
 
- private:
+private:
   VoidPtr     fPtr{nullptr};
   VariantKind fKind{VariantKind::kNull};
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #include "Variant.inl"
 

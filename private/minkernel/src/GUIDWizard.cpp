@@ -7,10 +7,14 @@
 #include <NeKit/Ref.h>
 
 // begin of ascii 'readable' characters. (A, C, C, 1, 2)
+#ifndef kGUIDAsciiBegin
 #define kGUIDAsciiBegin 47
+#endif
 
 // @brief Size of UUID.
+#ifndef kGUIDSize
 #define kGUIDSize 37
+#endif
 
 namespace Ne::Kernel::CF::XRN::Version1 {
 auto cf_make_sequence(const Array<UInt32, 10>& uuidSeq) -> Ref<GUIDSequence*> {
@@ -40,7 +44,7 @@ auto cf_make_sequence(const Array<UInt32, 10>& uuidSeq) -> Ref<GUIDSequence*> {
 // This function is not complete for now
 auto cf_try_guid_to_string(Ref<GUIDSequence*>& seq) -> ErrorOr<Ref<KString>> {
   if (!seq.Leak()) return {};
-  
+
   Char buf[kGUIDSize] = {0};
 
   for (SizeT index = 0; index < 16; ++index) {
@@ -61,4 +65,4 @@ auto cf_try_guid_to_string(Ref<GUIDSequence*>& seq) -> ErrorOr<Ref<KString>> {
 
   return ErrorOr<Ref<KString>>{kErrorInvalidData};
 }
-}  // namespace Ne::Kernel::CF::XRN::Version1
+} // namespace Ne::Kernel::CF::XRN::Version1

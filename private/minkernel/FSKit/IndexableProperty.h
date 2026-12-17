@@ -19,13 +19,13 @@ namespace Ne::Kernel {
 namespace Indexer {
 
   struct Index final {
-   public:
+  public:
     Char Drive[kDriveNameLen]{};
     Char Path[kIndexerCatalogNameLength]{};
   };
 
   class IndexableProperty final : public Property {
-   public:
+  public:
     explicit IndexableProperty() : Property() {
       KBasicString<> strProp(kMaxPropLen);
       strProp += "/prop/indexable";
@@ -37,15 +37,15 @@ namespace Indexer {
 
     NE_COPY_DEFAULT(IndexableProperty)
 
-   public:
+  public:
     Index& Leak();
 
-   public:
+  public:
     Void   AddFlag(const UInt16& flag);
     Void   RemoveFlag(const UInt16& flag);
     UInt16 HasFlag(const UInt16& flag);
 
-   private:
+  private:
     Index  fIndex;
     UInt32 fFlags{};
   };
@@ -59,9 +59,9 @@ namespace Indexer {
 
   /// @brief Unindexes a file from the indexer itself.
   Void fs_unindex_file(IndexableProperty& indexer);
-  
-}  // namespace Indexer
 
-}  // namespace Ne::Kernel
+} // namespace Indexer
+
+} // namespace Ne::Kernel
 
 #endif

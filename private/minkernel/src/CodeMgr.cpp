@@ -10,8 +10,8 @@
 namespace Ne::Kernel {
 
 /// @brief Executes a new process from a function. Ne::Kernel code only.
-/// @note This sets up a new stack, anything on the main function that calls the Ne::Kernel will not be
-/// accessible.
+/// @note This sets up a new stack, anything on the main function that calls the Ne::Kernel will not
+/// be accessible.
 /// @param main the start of the process.
 /// @param kid the Ne::Kernel ID of the new task.
 /// @return The process started or not.
@@ -26,8 +26,8 @@ BOOL rtl_create_kernel_task(KernelTask& task, const KID& kid) {
 
 /***********************************************************************************/
 /// @brief Executes a new process from a function. Ne::Kernel code only.
-/// @note This sets up a new stack, anything on the main function that calls the Ne::Kernel will not be
-/// accessible.
+/// @note This sets up a new stack, anything on the main function that calls the Ne::Kernel will not
+/// be accessible.
 /// @param main the start of the process.
 /// @return if the process was started or not.
 /***********************************************************************************/
@@ -35,8 +35,8 @@ BOOL rtl_create_kernel_task(KernelTask& task, const KID& kid) {
 ProcessID rtl_create_user_process(rtl_start_kind main, const Char* process_name) {
   if (!process_name || *process_name == 0) return kCPSInvalidPID;
   if (!main) return kCPSInvalidPID;
-  
+
   return UserProcessScheduler::The().Spawn(process_name, reinterpret_cast<VoidPtr>(main), nullptr);
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

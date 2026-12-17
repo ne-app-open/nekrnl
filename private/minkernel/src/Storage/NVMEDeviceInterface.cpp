@@ -27,4 +27,4 @@ OwnPtr<IMountpoint*> NVMEDeviceInterface::operator()(UInt32 dma_low, UInt32 dma_
 
   return {};
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

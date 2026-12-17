@@ -8,7 +8,7 @@
 
 namespace Ne::Kernel {
 
-STATIC constexpr UInt32 kSwapDiskHeaderMagic = 0x44535750;  // 'DSWP'
+STATIC constexpr UInt32 kSwapDiskHeaderMagic = 0x44535750; // 'DSWP'
 
 /***********************************************************************************/
 /// @brief Write memory chunk onto disk.
@@ -51,4 +51,4 @@ SwapDiskHdrPtr IDiskSwap::Read(const UIntPtr& offset, SizeT data_len, const Char
   return reinterpret_cast<SwapDiskHdr*>(blob.Leak().Leak());
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

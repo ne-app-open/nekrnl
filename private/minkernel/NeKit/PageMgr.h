@@ -13,7 +13,7 @@ namespace Ne::Kernel {
 class PageMgr;
 
 class PTEWrapper final {
- public:
+public:
   explicit PTEWrapper(Boolean Rw = false, Boolean User = false, Boolean ExecDisable = false,
                       UIntPtr Address = 0);
 
@@ -22,7 +22,7 @@ class PTEWrapper final {
   PTEWrapper& operator=(const PTEWrapper&) = default;
   PTEWrapper(const PTEWrapper&)            = default;
 
- public:
+public:
   UIntPtr VirtualAddress();
 
   Void NoExecute(const bool enable = false);
@@ -35,7 +35,7 @@ class PTEWrapper final {
   bool Present();
   bool Access();
 
- private:
+private:
   Boolean fRw;
   Boolean fUser;
   Boolean fExecDisable;
@@ -46,30 +46,30 @@ class PTEWrapper final {
   Boolean fPresent;
   Boolean fAccessed;
 
- private:
+private:
   friend class PageMgr;
   friend class Pmm;
 };
 
 struct PageMgr final {
- public:
+public:
   PageMgr()  = default;
   ~PageMgr() = default;
 
   PageMgr& operator=(const PageMgr&) = default;
   PageMgr(const PageMgr&)            = default;
 
- public:
+public:
   PTEWrapper Request(Boolean Rw, Boolean User, Boolean ExecDisable, SizeT Sz, SizeT Pad);
   bool       Free(Ref<PTEWrapper>& wrapper);
 
- private:
+private:
   void FlushTLB();
 
- private:
+private:
   friend PTEWrapper;
   friend class Pmm;
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

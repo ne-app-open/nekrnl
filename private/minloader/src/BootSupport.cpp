@@ -13,7 +13,9 @@
 
 #ifdef __BOOTZ_STANDALONE__
 
+#ifndef kAtExitMaxDestructors
 #define kAtExitMaxDestructors (128U)
+#endif
 
 typedef struct atexit_func_entry {
   void (*destructor_func)();

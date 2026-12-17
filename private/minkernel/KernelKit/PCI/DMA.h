@@ -14,63 +14,61 @@
 
 namespace Ne::Kernel {
 enum struct DmaKind {
-  PCI = 10,  // Bus mastering is required to be turned on. Basiaclly a request
+  PCI = 10, // Bus mastering is required to be turned on. Basiaclly a request
   // control system. 64-Bit access depends on the PAE bit and the device
   // (if Double Address Cycle is available)
-  ISA,  // Four DMA channels 0-3; 8 bit transfers and only a megabyte of RAM.
+  ISA, // Four DMA channels 0-3; 8 bit transfers and only a megabyte of RAM.
   Count   = 2,
   Invalid = 0,
 };
 
 class DMAWrapper final {
- public:
+public:
   explicit DMAWrapper() = delete;
 
- public:
+public:
   explicit DMAWrapper(nullPtr) = delete;
   explicit DMAWrapper(voidPtr Ptr, DmaKind Kind = DmaKind::PCI) : fAddress(Ptr), fKind(Kind) {}
 
- public:
+public:
   DMAWrapper& operator=(voidPtr Ptr);
 
- public:
+public:
   DMAWrapper& operator=(const DMAWrapper&) = default;
   DMAWrapper(const DMAWrapper&)            = default;
 
- public:
+public:
   ~DMAWrapper() = default;
 
-  template <class T>
-  T* operator->();
+  template <class T> T* operator->();
 
-  template <class T>
-  T* Get(UIntPtr off = 0);
+  template <class T> T* Get(UIntPtr off = 0);
 
- public:
+public:
   operator bool();
   bool operator!();
 
- public:
+public:
   bool    Write(UIntPtr& bit, const UInt32& offset);
   UIntPtr Read(const UInt32& offset);
   Boolean Check(UIntPtr offset) const;
 
- public:
+public:
   UIntPtr operator[](UIntPtr& offset);
 
- private:
+private:
   voidPtr fAddress{nullptr};
   DmaKind fKind{DmaKind::Invalid};
 
- private:
+private:
   friend class DMAFactory;
 };
 
 class DMAFactory final {
- public:
+public:
   static OwnPtr<IOBuf<Char*>> Construct(OwnPtr<DMAWrapper>& dma);
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #include "DMA.inl"
 

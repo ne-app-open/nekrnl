@@ -171,17 +171,17 @@ _Output NEFS_FORK_STRUCT* NeFileSystemParser::FindFork(_Input NEFS_CATALOG_STRUC
 
     if (auto res = fs_ifs_read(&kMountpoint, drive, this->mDriveIndex); res) {
       switch (res) {
-        case 1:
-          err_global_get() = kErrorDiskReadOnly;
-          break;
-        case 2:
-          err_global_get() = kErrorDiskIsFull;
-          break;
-        case 3:
-          err_global_get() = kErrorNoSuchDisk;
-          break;
-        default:
-          break;
+      case 1:
+        err_global_get() = kErrorDiskReadOnly;
+        break;
+      case 2:
+        err_global_get() = kErrorDiskIsFull;
+        break;
+      case 3:
+        err_global_get() = kErrorNoSuchDisk;
+        break;
+      default:
+        break;
       }
       return nullptr;
     }
@@ -674,7 +674,7 @@ _Output NEFS_CATALOG_STRUCT* NeFileSystemParser::GetCatalog(_Input const Char* n
 /***********************************************************************************/
 _Output Boolean NeFileSystemParser::CloseCatalog(_Input _Output NEFS_CATALOG_STRUCT* catalog) {
   if (!catalog) return false;
-  
+
   delete catalog;
   catalog = nullptr;
 
@@ -866,13 +866,13 @@ Boolean fs_init_nefs(Void) {
   kout << "Creating NeFS disk...\n";
 
   io_construct_main_drive(kMountpoint.A());
-  
+
   if (kMountpoint.A().fPacket.fPacketReadOnly == YES)
     ke_stop(RUNTIME_CHECK_FILESYSTEM, "Main disk cannot be mounted.");
 
   NeFileSystemParser parser;
   return parser.Format(&kMountpoint.A(), 0, kNeFSVolumeName);
 }
-}  // namespace Ne::Kernel::NeFS
+} // namespace Ne::Kernel::NeFS
 
-#endif  // ifdef __FSKIT_INCLUDES_NEFS__
+#endif // ifdef __FSKIT_INCLUDES_NEFS__

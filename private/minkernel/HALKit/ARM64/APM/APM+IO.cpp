@@ -14,21 +14,19 @@ using namespace Ne::Kernel;
 /// @return status code.
 EXTERN_C Int32 apm_send_io_command(UInt16 cmd) {
   switch (cmd) {
-    case kAPMPowerCommandReboot: {
-      asm volatile(
-          "ldr x0, =0x84000004\n"
-          "svc #0\n");
+  case kAPMPowerCommandReboot: {
+    asm volatile("ldr x0, =0x84000004\n"
+                 "svc #0\n");
 
-      return kErrorSuccess;
-    }
-    case kAPMPowerCommandShutdown: {
-      asm volatile(
-          "ldr x0, =0x84000008\n"
-          "svc #0\n");
+    return kErrorSuccess;
+  }
+  case kAPMPowerCommandShutdown: {
+    asm volatile("ldr x0, =0x84000008\n"
+                 "svc #0\n");
 
-      return kErrorSuccess;
-    }
-    default:
-      return kErrorInvalidData;
+    return kErrorSuccess;
+  }
+  default:
+    return kErrorInvalidData;
   }
 }

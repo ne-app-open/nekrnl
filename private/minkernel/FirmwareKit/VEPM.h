@@ -16,7 +16,7 @@
 #if defined(__NE_VEPM__)
 #ifdef kEPMMagic
 #undef kEPMMagic
-#endif  // kEPMMagic
+#endif // kEPMMagic
 
 /// =========================================================== ///
 /// @brief VEPM Ident String.
@@ -41,6 +41,6 @@ inline EFI_GUID kVEPMGuidEFI = {
 /// @brief VEPM GUID String.
 /// =========================================================== ///
 #define kVEPMGuidStr "9a1b3f2e-4c3f-4d52-a783-9c217b5e4dac"
-#endif  // __NE_VEPM__
+#endif // __NE_VEPM__
 
-#endif  // FIRMWAREKIT_VEPM_H
+#endif // FIRMWAREKIT_VEPM_H

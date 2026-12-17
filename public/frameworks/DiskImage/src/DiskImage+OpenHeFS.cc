@@ -16,9 +16,10 @@ SInt32 DI::DIFormatFilesystemOpenHeFS(struct DI_DISK_IMAGE& img) {
   if (img.block_cnt != kDISectorSz) return kDIFailureStatus;
   NE_UNUSED(img);
 
-  ::PrintOut(nullptr, "%s",
-           "DIFormatFilesystemOpenHeFS is not formattable on DI, work may be done in the future to "
-           "address that.");
+  ::PrintOut(
+      nullptr, "%s",
+      "DIFormatFilesystemOpenHeFS is not formattable on DI, work may be done in the future to "
+      "address that.");
 
   return kDIFailureStatus;
 }

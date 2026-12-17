@@ -27,7 +27,7 @@ inline UserProcessTeam kServicesTeam;
 inline UserProcessTeam kMsgBlkTeam;
 inline UserProcessTeam kNetworkTeam;
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif
 

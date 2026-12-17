@@ -11,23 +11,23 @@
 
 namespace Ne::Kernel {
 class NVMEDeviceInterface final NE_DEVICE<IMountpoint*> {
- public:
+public:
   NVMEDeviceInterface(Void (*out)(IDevice*, IMountpoint* out_packet),
                       Void (*in)(IDevice*, IMountpoint* in_packet), Void (*cleanup)(Void));
 
   ~NVMEDeviceInterface() override;
 
- public:
+public:
   NE_COPY_DEFAULT(NVMEDeviceInterface)
 
   const Char* Name() const override;
 
- public:
+public:
   OwnPtr<IMountpoint*> operator()(UInt32 dma_low, UInt32 dma_high, SizeT dma_sz);
 
- private:
+private:
   Void (*fCleanup)(Void) = {nullptr};
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

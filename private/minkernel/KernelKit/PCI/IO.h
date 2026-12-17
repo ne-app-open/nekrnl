@@ -12,9 +12,8 @@
 #include <NeKit/Ref.h>
 
 namespace Ne::Kernel {
-template <SizeT Sz>
-class IOArray final {
- public:
+template <SizeT Sz> class IOArray final {
+public:
   IOArray() = delete;
 
   IOArray(nullPtr) = delete;
@@ -29,14 +28,12 @@ class IOArray final {
 
   operator bool() { return !fPorts.Empty(); }
 
- public:
-  template <typename T>
-  T In(SizeT index);
+public:
+  template <typename T> T In(SizeT index);
 
-  template <typename T>
-  void Out(SizeT index, T value);
+  template <typename T> void Out(SizeT index, T value);
 
- private:
+private:
   Array<UShort, Sz> fPorts;
 };
 
@@ -44,8 +41,7 @@ inline constexpr UInt16 kMaxPorts = 16;
 
 using IOArray16 = IOArray<kMaxPorts>;
 
-template <SizeT Sz>
-inline Array<UShort, Sz> make_ports(UShort base) {
+template <SizeT Sz> inline Array<UShort, Sz> make_ports(UShort base) {
   Array<UShort, Sz> ports;
 
   for (UShort i = 0; i < Sz; ++i) {
@@ -54,12 +50,12 @@ inline Array<UShort, Sz> make_ports(UShort base) {
 
   return ports;
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #ifdef __NE_AMD64__
 #include "IOArray+AMD64.inl"
 #else
 #error Please provide platform specific code for the I/O
-#endif  // ifdef __NE_AMD64__
+#endif // ifdef __NE_AMD64__
 
 #endif

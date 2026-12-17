@@ -42,22 +42,22 @@ Int32 fs_ifs_read(IMountpoint* Mnt, DriveTrait& DrvTrait, Int32 DrvIndex) {
   DrvTrait.fPacket.fPacketGood = false;
 
   switch (DrvIndex) {
-    case IMountpoint::kDriveIndexA: {
-      fsi_ifs_read(A, DrvTrait.fPacket, Mnt);
-      break;
-    }
-    case IMountpoint::kDriveIndexB: {
-      fsi_ifs_read(B, DrvTrait.fPacket, Mnt);
-      break;
-    }
-    case IMountpoint::kDriveIndexC: {
-      fsi_ifs_read(C, DrvTrait.fPacket, Mnt);
-      break;
-    }
-    case IMountpoint::kDriveIndexD: {
-      fsi_ifs_read(D, DrvTrait.fPacket, Mnt);
-      break;
-    }
+  case IMountpoint::kDriveIndexA: {
+    fsi_ifs_read(A, DrvTrait.fPacket, Mnt);
+    break;
+  }
+  case IMountpoint::kDriveIndexB: {
+    fsi_ifs_read(B, DrvTrait.fPacket, Mnt);
+    break;
+  }
+  case IMountpoint::kDriveIndexC: {
+    fsi_ifs_read(C, DrvTrait.fPacket, Mnt);
+    break;
+  }
+  case IMountpoint::kDriveIndexD: {
+    fsi_ifs_read(D, DrvTrait.fPacket, Mnt);
+    break;
+  }
   }
 
   return DrvTrait.fPacket.fPacketGood ? kErrorSuccess : kErrorDisk;
@@ -76,26 +76,26 @@ Int32 fs_ifs_write(IMountpoint* Mnt, DriveTrait& DrvTrait, Int32 DrvIndex) {
   DrvTrait.fPacket.fPacketGood = false;
 
   switch (DrvIndex) {
-    case IMountpoint::kDriveIndexA: {
-      fsi_ifs_write(A, DrvTrait.fPacket, Mnt);
-      break;
-    }
-    case IMountpoint::kDriveIndexB: {
-      fsi_ifs_write(B, DrvTrait.fPacket, Mnt);
-      break;
-    }
-    case IMountpoint::kDriveIndexC: {
-      fsi_ifs_write(C, DrvTrait.fPacket, Mnt);
-      break;
-    }
-    case IMountpoint::kDriveIndexD: {
-      fsi_ifs_write(D, DrvTrait.fPacket, Mnt);
-      break;
-    }
+  case IMountpoint::kDriveIndexA: {
+    fsi_ifs_write(A, DrvTrait.fPacket, Mnt);
+    break;
+  }
+  case IMountpoint::kDriveIndexB: {
+    fsi_ifs_write(B, DrvTrait.fPacket, Mnt);
+    break;
+  }
+  case IMountpoint::kDriveIndexC: {
+    fsi_ifs_write(C, DrvTrait.fPacket, Mnt);
+    break;
+  }
+  case IMountpoint::kDriveIndexD: {
+    fsi_ifs_write(D, DrvTrait.fPacket, Mnt);
+    break;
+  }
   }
 
   return DrvTrait.fPacket.fPacketGood ? kErrorSuccess : kErrorDisk;
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 // END

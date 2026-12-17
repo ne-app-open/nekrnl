@@ -17,4 +17,4 @@ BOOL ITimer::Wait() {
   return NO;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

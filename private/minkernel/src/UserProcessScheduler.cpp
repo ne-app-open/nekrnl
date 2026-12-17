@@ -78,8 +78,7 @@ Void UserProcess::Wake(Bool should_wakeup) {
 /** @param tree The tree to calibrate */
 /***********************************************************************************/
 
-template <typename T>
-STATIC T* sched_try_go_upper_ptr_tree(T* tree) {
+template <typename T> STATIC T* sched_try_go_upper_ptr_tree(T* tree) {
   if (!tree) {
     return nullptr;
   }
@@ -108,6 +107,7 @@ ErrorOr<VoidPtr> UserProcess::New(SizeT sz, SizeT pad_amount) {
 
 #ifdef __NE_VIRTUAL_MEMORY_SUPPORT__
   auto vm_register = kKernelVM;
+  MUST_PASS(vm_register);
 
   hal_write_cr3(this->VMRegister);
 
@@ -217,8 +217,7 @@ UserProcessTeam* UserProcess::GetParentTeam() {
 /** @brief Free heap tree. */
 /***********************************************************************************/
 
-template <typename T>
-STATIC Void sched_free_ptr_tree(T* tree) {
+template <typename T> STATIC Void sched_free_ptr_tree(T* tree) {
   // Deleting memory lists. Make sure to free all of them.
   while (tree) {
     if (tree->Entry) {
@@ -307,22 +306,22 @@ Void UserProcess::Exit(const Int32& exit_code) {
 Bool UserProcess::InitDylib() {
   // React according to the process's kind.
   switch (this->Kind) {
-    case ExecutableKind::kExecutableDylibKind: {
-      this->DylibDelegate = rtl_init_dylib_pef(*this);
+  case ExecutableKind::kExecutableDylibKind: {
+    this->DylibDelegate = rtl_init_dylib_pef(*this);
 
-      if (!this->DylibDelegate) {
-        this->Crash();
-        return NO;
-      }
-
-      return YES;
-    }
-    case ExecutableKind::kExecutableKind: {
+    if (!this->DylibDelegate) {
+      this->Crash();
       return NO;
     }
-    default: {
-      break;
-    }
+
+    return YES;
+  }
+  case ExecutableKind::kExecutableKind: {
+    return NO;
+  }
+  default: {
+    break;
+  }
   }
 
   (Void)(kout << "Unknown process kind: " << hex_number(static_cast<Int32>(this->Kind)) << kendl);
@@ -374,7 +373,7 @@ ProcessID UserProcessScheduler::Spawn(const Char* name, VoidPtr code, VoidPtr im
   process.VMRegister = kKernelVM;
 #else
   process.VMRegister = 0UL;
-#endif  // ifdef __NE_VIRTUAL_MEMORY_SUPPORT__
+#endif // ifdef __NE_VIRTUAL_MEMORY_SUPPORT__
 
   process.StackFrame = new HAL::StackFrame();
 
@@ -395,7 +394,7 @@ ProcessID UserProcessScheduler::Spawn(const Char* name, VoidPtr code, VoidPtr im
   HAL::mm_map_page((VoidPtr) process.StackFrame->SP,
                    (VoidPtr) HAL::mm_get_page_addr((VoidPtr) process.StackFrame->SP),
                    HAL::kMMFlagsUser | HAL::kMMFlagsPresent);
-#endif  // ifdef __NE_VIRTUAL_MEMORY_SUPPORT__
+#endif // ifdef __NE_VIRTUAL_MEMORY_SUPPORT__
 
   process.StackSize = kCPSMaxStackSz;
 
@@ -482,8 +481,8 @@ Bool UserProcessScheduler::HasMP() {
 /***********************************************************************************/
 
 SizeT UserProcessScheduler::Run() {
-  STATIC SizeT process_index{};  //! we store this guy to tell the scheduler how many
-                                 //! things we have scheduled.
+  STATIC SizeT process_index{}; //! we store this guy to tell the scheduler how many
+                                //! things we have scheduled.
 
   UserProcessTeam& team  = mTeam;
   SizeT            limit = team.AsArray().Capacity();
@@ -514,7 +513,7 @@ SizeT UserProcessScheduler::Run() {
       ProcessTime boost = process.STime / 10;
       if (boost > (Int32) AffinityKind::kHigh) boost = (Int32) AffinityKind::kHigh;
       process.PTime += boost;
-      process.STime = 0;  // reset sleep counter after boost
+      process.STime = 0; // reset sleep counter after boost
     }
 
     this->TheCurrentProcess() = process;
@@ -702,4 +701,4 @@ Bool UserProcessScheduler::operator!() {
   return cnt == 0L;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

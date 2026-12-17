@@ -29,7 +29,7 @@ using SemaphoreArr = UInt64[kSemaphoreCount];
 
 /// @brief Checks if the semaphore is valid.
 inline Bool rtl_sem_is_valid(const SemaphoreArr& sem, const UInt64& owner = 0) {
-  //if (!sem) return false;
+  // if (!sem) return false;
   return sem[kSemaphoreOwnerIndex] == owner && sem[kSemaphoreCountIndex] > 0;
 }
 
@@ -37,7 +37,7 @@ inline Bool rtl_sem_is_valid(const SemaphoreArr& sem, const UInt64& owner = 0) {
 /// @param sem
 /// @return
 inline Bool rtl_sem_release(SemaphoreArr& sem) {
-  //if (!sem) return false;
+  // if (!sem) return false;
 
   sem[kSemaphoreOwnerIndex] = 0;
   sem[kSemaphoreCountIndex] = 0;
@@ -50,11 +50,11 @@ inline Bool rtl_sem_release(SemaphoreArr& sem) {
 /// @param owner the owner to set, could be anything identifitable.
 /// @return
 inline Bool rtl_sem_acquire(SemaphoreArr& sem, const UInt64& owner) {
-  //if (!sem) return false;
+  // if (!sem) return false;
 
   if (!owner) {
     err_global_get() = kErrorInvalidData;
-    return false;  // Invalid owner, return false and set KPC.
+    return false; // Invalid owner, return false and set KPC.
   }
 
   sem[kSemaphoreOwnerIndex] = owner;
@@ -70,7 +70,7 @@ inline Bool rtl_sem_acquire(SemaphoreArr& sem, const UInt64& owner) {
 /// @return
 inline Bool rtl_sem_wait(SemaphoreArr& sem, const UInt64& owner, const UInt64& timeout,
                          Bool& condition) {
-  //if (!sem) return false;
+  // if (!sem) return false;
 
   if (!rtl_sem_is_valid(sem, owner)) {
     err_global_get() = kErrorInvalidData;
@@ -100,7 +100,7 @@ inline Bool rtl_sem_wait(SemaphoreArr& sem, const UInt64& owner, const UInt64& t
   SoftwareTimer timer(timeout);
 #endif
 
-  Bool          ret = timer.Wait();
+  Bool ret = timer.Wait();
 
   if (ret) {
     if (!condition) {
@@ -118,9 +118,9 @@ inline Bool rtl_sem_wait(SemaphoreArr& sem, const UInt64& owner, const UInt64& t
 
   err_global_get() = kErrorTimeout;
 
-  return false;  // Failed to acquire semaphore
+  return false; // Failed to acquire semaphore
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // !KERNELKIT_SEMAPHORE_H
+#endif // !KERNELKIT_SEMAPHORE_H

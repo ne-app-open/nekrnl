@@ -75,17 +75,17 @@ typedef struct EPM_GUID {
 struct PACKED EPM_PART_BLOCK {
   Ne::Kernel::Char  Magic[kEPMMagicLength];
   Ne::Kernel::Char  Name[kEPMNameLength];
-  EPM_GUID      Guid;
+  EPM_GUID          Guid;
   Ne::Kernel::Int32 Version;
   Ne::Kernel::Int64 NumBlocks;
   Ne::Kernel::Int64 SectorSz;
-  Ne::Kernel::Int64 LbaStart;  // base offset
-  Ne::Kernel::Int64 LbaEnd;    // end offset
+  Ne::Kernel::Int64 LbaStart; // base offset
+  Ne::Kernel::Int64 LbaEnd;   // end offset
   Ne::Kernel::Int16 Kind;
   Ne::Kernel::Int16 Flags;
   Ne::Kernel::Int32 FsVersion;
-  Ne::Kernel::Char  Fs[kEPMFilesystemLength];  /* NeFS, OpenHeFS... */
-  Ne::Kernel::Char  Reserved[kEPMReserveLen];  // to fill a full sector.
+  Ne::Kernel::Char  Fs[kEPMFilesystemLength]; /* NeFS, OpenHeFS... */
+  Ne::Kernel::Char  Reserved[kEPMReserveLen]; // to fill a full sector.
 };
 
 ///! @brief Version kind enum.
@@ -93,15 +93,15 @@ struct PACKED EPM_PART_BLOCK {
 
 enum {
   kEPMInvalid  = 0x00,
-  kEPMGeneric  = 0xcf,  /// @brief Generic OS
-  kEPMLinux    = 0x8f,  /// @brief Linux on EPM.
-  kEPMBSD      = 0x9f,  /// @brief BSD on EPM.
-  kEPMNeKernel = 0x1f,  /// @brief NeKernel.
-  kEPMLegacy   = 0x2f,  /// @brief Legacy VMKernel.
+  kEPMGeneric  = 0xcf, /// @brief Generic OS
+  kEPMLinux    = 0x8f, /// @brief Linux on EPM.
+  kEPMBSD      = 0x9f, /// @brief BSD on EPM.
+  kEPMNeKernel = 0x1f, /// @brief NeKernel.
+  kEPMLegacy   = 0x2f, /// @brief Legacy VMKernel.
   /// @note ... the rest is reserved for future OSes.
   kEPMInvalidOS = 0xff,
 };
 
 inline EPM_GUID kEPMNilGuid = {0x0U, 0x0U, 0x0U, {0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0}};
 
-#endif  // ifndef FIRMWAREKIT_EPM_H
+#endif // ifndef FIRMWAREKIT_EPM_H

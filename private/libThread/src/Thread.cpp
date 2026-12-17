@@ -42,7 +42,7 @@ static ThreadRef kCurrentThread;
 static __THREAD_UNSAFE Void _ThrRunThread(SInt32 argument_count, VoidPtr args,
                                           ThrProcKind procedure, ThreadRef ref) {
   static auto         kSemWaitTime = 1000;
-  static SemaphoreRef sem_ref = ::SemCreate(0, kSemWaitTime, kThreadSemID);
+  static SemaphoreRef sem_ref      = ::SemCreate(0, kSemWaitTime, kThreadSemID);
 
   if (!sem_ref) return;
 
@@ -67,7 +67,7 @@ IMPORT_C ThreadRef ThrCreateThread(const Char* thread_name, ThrProcKind procedur
   }
 
   ref->__hash = *(UInt32*) thread_name;
-  ref->__hash += kThreadBaseHash;  // pad hash with a seed.
+  ref->__hash += kThreadBaseHash; // pad hash with a seed.
 
   ref->__self = (VoidPtr) procedure;
 

@@ -16,13 +16,12 @@ static struct DHCP_PRIV_PART_HDR* kDhcpHdr = NULL;
 
 DDK_EXTERN Void KDriverMain(Void) {
   if (kDhcpHdr) return;
-  
-  kDhcpHdr = (struct DHCP_PRIV_PART_HDR*)kalloc(sizeof(struct DHCP_PRIV_PART_HDR));
-  
+
+  kDhcpHdr = (struct DHCP_PRIV_PART_HDR*) kalloc(sizeof(struct DHCP_PRIV_PART_HDR));
+
   MUST_PASS(kDhcpHdr);
 
-  if (kDhcpHdr)
-    MmFillMemory(kDhcpHdr, sizeof(struct DHCP_PRIV_PART_HDR), 0);
+  if (kDhcpHdr) MmFillMemory(kDhcpHdr, sizeof(struct DHCP_PRIV_PART_HDR), 0);
 }
 
 DDK_EXTERN Void KDriverExit(Void) {
@@ -31,8 +30,7 @@ DDK_EXTERN Void KDriverExit(Void) {
   kfree(kDhcpHdr);
   kDhcpHdr = NULL;
 
-  while (YES)
-    ke_call_dispatch("_HalFiniDriverRuntime", 0, NULL, 0);
+  while (YES) ke_call_dispatch("_HalFiniDriverRuntime", 0, NULL, 0);
 }
 
 // END

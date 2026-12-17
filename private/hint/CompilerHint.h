@@ -24,4 +24,4 @@
 #define _OptionalIn
 #define _OptionalOut
 
-#endif  // ifndef NE_COMPILERHINT_H
+#endif // ifndef NE_COMPILERHINT_H

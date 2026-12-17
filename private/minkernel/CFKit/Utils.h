@@ -48,6 +48,6 @@ inline auto ldr_find_exec_header(const Char* ptrDos) -> LDR_EXEC_HEADER_PTR {
 inline auto ldr_find_opt_exec_header(const Char* ptrDos) -> LDR_OPTIONAL_HEADER_PTR {
   return ldr_find_opt_exec_header((DosHeaderPtr) ptrDos);
 }
-}  // namespace Ne::Kernel::CF
+} // namespace Ne::Kernel::CF
 
-#endif  // ifndef CFKIT_UTILS_H
+#endif // ifndef CFKIT_UTILS_H

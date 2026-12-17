@@ -95,8 +95,7 @@ namespace Detail {
   /// @brief Simple algorithm to hash directory entries for INDs.
   /// @param path the directory path.
   /// @return The hashed path.
-  template <typename CharT = Utf8Char>
-  STATIC UInt64 hefsi_hash_64(const CharT* path) {
+  template <typename CharT = Utf8Char> STATIC UInt64 hefsi_hash_64(const CharT* path) {
     if (!path || *path == 0) return 0;
 
     const UInt64 kFnvBaseOffset  = 0xcbf29ce484222325ULL;
@@ -757,8 +756,8 @@ namespace Detail {
     err_global_get() = kErrorDisk;
     return NO;
   }
-}  // namespace Detail
-}  // namespace Ne::Kernel
+} // namespace Detail
+} // namespace Ne::Kernel
 
 /// @note OpenHeFS will allocate inodes and ind in advance, to avoid having to allocate them in
 /// real-time.
@@ -841,8 +840,8 @@ _Output Bool HeFileSystemParser::Format(_Input _Output DriveTrait* mnt, _Input c
   /// @note all OpenHeFS strucutres are equal to 512, so here it's fine, unless fSectoSize is 2048.
   const SizeT max_lba = (drv_std_get_size()) / boot->fSectorSize;
 
-  const SizeT dir_max   = max_lba / 300;  // 5% for directory inodes
-  const SizeT inode_max = max_lba / 400;  // 5% for inodes
+  const SizeT dir_max   = max_lba / 300; // 5% for directory inodes
+  const SizeT inode_max = max_lba / 400; // 5% for inodes
 
   boot->fStartIND = mnt->fLbaStart + kOpenHeFSINDStartOffset;
   boot->fEndIND   = boot->fStartIND + dir_max;
@@ -1235,6 +1234,6 @@ Boolean OpenHeFS::fs_init_openhefs(Void) {
                                      kOpenHeFSDefaultVolumeName);
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // ifdef __FSKIT_INCLUDES_OPENHEFS__
+#endif // ifdef __FSKIT_INCLUDES_OPENHEFS__

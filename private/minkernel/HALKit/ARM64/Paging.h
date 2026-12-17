@@ -18,15 +18,15 @@
 
 #ifndef kPageMax
 #define kPageMax (0x200)
-#endif  //! kPageMax
+#endif //! kPageMax
 
 #ifndef kPageAlign
 #define kPageAlign (0x1000)
-#endif  //! kPageAlign
+#endif //! kPageAlign
 
 #ifndef kPageSize
 #define kPageSize (0x1000)
-#endif  // !kPageSize
+#endif // !kPageSize
 
 //! short format address range
 
@@ -85,7 +85,7 @@ namespace Detail {
   inline UInt8 control_register_cast(ControlRegisterBits reg) {
     return static_cast<UInt8>(reg);
   }
-}  // namespace Detail
+} // namespace Detail
 
 struct PDE_4KB final {
   PTE_4KB ALIGN(kPageAlign) fEntries[kPageMax];
@@ -93,15 +93,15 @@ struct PDE_4KB final {
 
 auto mm_alloc_bitmap(Boolean wr, Boolean user, SizeT size, Bool is_page, SizeT pad = 0) -> VoidPtr;
 auto mm_free_bitmap(VoidPtr page_ptr) -> Bool;
-}  // namespace Ne::Kernel::HAL
+} // namespace Ne::Kernel::HAL
 
 namespace Ne::Kernel {
 typedef HAL::PTE_4KB PTE;
 typedef HAL::PDE_4KB PDE;
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 EXTERN_C void hal_flush_tlb();
 
-#endif  // __NE_ARM64__
+#endif // __NE_ARM64__
 
 #endif

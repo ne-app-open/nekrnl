@@ -85,4 +85,4 @@ Void AHCIDeviceInterface::SetIndex(const UInt32& drv) {
   this->fDriveIndex = drv;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

@@ -10,40 +10,37 @@
 #include <NeKit/Array.h>
 #include <NeKit/Config.h>
 
-#define RTL_TRY_FIND_NODE(NAME, NODE)             \
-  auto* NAME = NODE;                              \
-  while (NAME) {                                  \
-    if (NAME->fIndex == Index) return NAME->fVal; \
-    NAME = NAME->fNext;                           \
+#define RTL_TRY_FIND_NODE(NAME, NODE)                                                              \
+  auto* NAME = NODE;                                                                               \
+  while (NAME) {                                                                                   \
+    if (NAME->fIndex == Index) return NAME->fVal;                                                  \
+    NAME = NAME->fNext;                                                                            \
   }
 
-#define RTL_TRY_FIND_NODE2(NAME, NODE)                    \
-  auto* NAME = NODE;                                      \
-  while (NAME) {                                          \
-    if (NAME->fIndex == Index) return Ref<T>{NAME->fVal}; \
-    NAME = NAME->fNext;                                   \
+#define RTL_TRY_FIND_NODE2(NAME, NODE)                                                             \
+  auto* NAME = NODE;                                                                               \
+  while (NAME) {                                                                                   \
+    if (NAME->fIndex == Index) return Ref<T>{NAME->fVal};                                          \
+    NAME = NAME->fNext;                                                                            \
   }
 
-#define RTL_TRY_REMOVE_NODE(NODE)      \
-  if (NODE && NODE->fIndex == Index) { \
-    NODE->fUsed  = false;              \
-    NODE->fIndex = 0;                  \
-                                       \
-    return true;                       \
+#define RTL_TRY_REMOVE_NODE(NODE)                                                                  \
+  if (NODE && NODE->fIndex == Index) {                                                             \
+    NODE->fUsed  = false;                                                                          \
+    NODE->fIndex = 0;                                                                              \
+                                                                                                   \
+    return true;                                                                                   \
   }
 
 // FIXME: this is a shitty algorithm, because it is memory heavy.
 // Remove and occurences of that, and remove that class.
 namespace Ne::Kernel {
-template <typename T>
-class MutableArray;
+template <typename T> class MutableArray;
 
-template <typename T, T _PlaceHolderValue>
-class NullableMutableArray;
+template <typename T, T _PlaceHolderValue> class NullableMutableArray;
 
-template <typename T>
-class MutableLinkedList {
- public:
+template <typename T> class MutableLinkedList {
+public:
   T       fVal;
   SizeT   fIndex{0};
   Boolean fUsed{false};
@@ -52,9 +49,8 @@ class MutableLinkedList {
   MutableLinkedList* fNext{nullptr};
 };
 
-template <typename T, T _PlaceHolderValue>
-class NullableMutableArray {
- public:
+template <typename T, T _PlaceHolderValue> class NullableMutableArray {
+public:
   // explicit this.
   explicit NullableMutableArray() : fFirstNode(new MutableLinkedList<T>()) {}
 
@@ -80,7 +76,7 @@ class NullableMutableArray {
 
   operator bool() { return Count() > 1; }
 
- public:
+public:
   T operator[](SizeT Index) const {
     RTL_TRY_FIND_NODE(first, fFirstNode);
     RTL_TRY_FIND_NODE(last, fLastNode);
@@ -90,7 +86,7 @@ class NullableMutableArray {
 
   SizeT Count() const { return fNodeCount; }
 
- public:
+public:
   Boolean Remove(SizeT Index) {
     RTL_TRY_REMOVE_NODE(fFirstNode);
     RTL_TRY_REMOVE_NODE(fLastNode);
@@ -120,7 +116,7 @@ class NullableMutableArray {
     return false;
   }
 
- private:
+private:
   /* Avoid useless lookups */
   MutableLinkedList<T>* fLastNode{nullptr};
   MutableLinkedList<T>* fFirstNode{nullptr};
@@ -128,21 +124,20 @@ class NullableMutableArray {
   /* Number of nodes inside of this dynamic array. */
   Ne::Kernel::SizeT fNodeCount{0};
 
- private:
+private:
   // don't remove that
   friend MutableArray<T>;
 };
 
-template <typename T>
-class MutableArray : public NullableMutableArray<voidPtr, nullptr> {
- public:
+template <typename T> class MutableArray : public NullableMutableArray<voidPtr, nullptr> {
+public:
   // explicit this.
   explicit MutableArray() = default;
   virtual ~MutableArray() = default;
 
   NE_COPY_DEFAULT(MutableArray)
 
- public:
+public:
   Boolean Add(const T val) {
     auto* iterationNode = fFirstNode;
 
@@ -171,7 +166,7 @@ class MutableArray : public NullableMutableArray<voidPtr, nullptr> {
     return false;
   }
 
- public:
+public:
   Ref<T> operator[](SizeT Index) const {
     RTL_TRY_FIND_NODE2(first, fFirstNode);
     RTL_TRY_FIND_NODE2(last, fLastNode);
@@ -193,7 +188,7 @@ class MutableArray : public NullableMutableArray<voidPtr, nullptr> {
     return false;
   }
 
- private:
+private:
   /* Avoid useless lookups */
   MutableLinkedList<T>* fLastNode{nullptr};
   MutableLinkedList<T>* fFirstNode{nullptr};
@@ -201,6 +196,6 @@ class MutableArray : public NullableMutableArray<voidPtr, nullptr> {
   /* Number of nodes inside of this dynamic array. */
   Ne::Kernel::SizeT fNodeCount{0};
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

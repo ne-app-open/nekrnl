@@ -8,15 +8,15 @@
 
 #ifndef kDDKVersionHighest
 #define kDDKVersionHighest 0x010000
-#endif  // !kDDKVersionHighest
+#endif // !kDDKVersionHighest
 
 #ifndef kDDKVersionLowest
 #define kDDKVersionLowest 0x010000
-#endif  // !kDDKVersionLowest
+#endif // !kDDKVersionLowest
 
 #ifndef kDDKVersion
 #define kDDKVersion 0x010000
-#endif  // !kDDKVersion
+#endif // !kDDKVersion
 
 uint32_t kApiVersionHighest = kDDKVersionHighest;
 uint32_t kApiVersionLowest  = kDDKVersionLowest;

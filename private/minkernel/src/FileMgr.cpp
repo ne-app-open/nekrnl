@@ -41,7 +41,7 @@ _Output IFilesystemMgr* IFilesystemMgr::Unmount() {
 _Output Bool IFilesystemMgr::Mount(_Input IFilesystemMgr* mount_ptr) {
   if (mount_ptr != nullptr) {
     std::atomic_flag flg = ATOMIC_FLAG_INIT;
-    
+
     while (!flg.test_and_set(std::memory_order_acquire));
 
     kMountedFilesystem = mount_ptr;
@@ -53,4 +53,4 @@ _Output Bool IFilesystemMgr::Mount(_Input IFilesystemMgr* mount_ptr) {
 
   return No;
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

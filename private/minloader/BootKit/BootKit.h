@@ -61,24 +61,23 @@ using namespace Ne::Kernel;
 class BootTextWriter final {
   BootTextWriter& _Write(const UInt64& num);
 
- public:
+public:
   BootTextWriter& Write(const UInt64& num);
   BootTextWriter& Write(const Char* str);
   BootTextWriter& Write(const CharacterTypeUTF16* str);
   BootTextWriter& WriteCharacter(CharacterTypeUTF16 c);
   BootTextWriter& Write(const UChar* str);
 
-  template <typename T>
-  BootTextWriter& operator<<(T elem) {
+  template <typename T> BootTextWriter& operator<<(T elem) {
     this->Write(elem);
     return *this;
   }
 
- public:
+public:
   explicit BootTextWriter() = default;
   ~BootTextWriter()         = default;
 
- public:
+public:
   BootTextWriter& operator=(const BootTextWriter&) = default;
   BootTextWriter(const BootTextWriter&)            = default;
 };
@@ -103,11 +102,11 @@ Ne::Kernel::SizeT BSetMem(CharacterTypeUTF16* src, const CharacterTypeUTF16 byte
  * Reads the Firmware Boot partition and filesystem.
  */
 class BootFileReader final {
- public:
+public:
   explicit BootFileReader(const CharacterTypeUTF16* path, EfiHandlePtr ImageHandle);
   ~BootFileReader();
 
- public:
+public:
   Void ReadAll(SizeT until, SizeT chunk = kib_cast(4), UIntPtr out_address = 0UL);
 
   enum {
@@ -132,11 +131,11 @@ class BootFileReader final {
   /// @return the size of the file.
   UInt64& Size();
 
- public:
+public:
   BootFileReader& operator=(const BootFileReader&) = default;
   BootFileReader(const BootFileReader&)            = default;
 
- private:
+private:
   Int32              mErrorCode{kOperationOkay};
   VoidPtr            mBlob{nullptr};
   CharacterTypeUTF16 mPath[kPathLen];
@@ -150,7 +149,7 @@ typedef UInt8* BlobType;
 
 /// @brief Bootloader Version String.
 class BVersionString final {
- public:
+public:
   static const CharacterTypeASCII* The() { return BOOTLOADER_VERSION; }
 };
 
@@ -177,19 +176,18 @@ EXTERN_C void rt_sti();
 EXTERN_C void rt_cld();
 EXTERN_C void rt_std();
 
-#endif  // __EFI_x86_64__
+#endif // __EFI_x86_64__
 
 /// @brief BootKit Drive Formatter.
-template <typename BootDev>
-class BDiskFormatFactory final {
- public:
+template <typename BootDev> class BDiskFormatFactory final {
+public:
   /// @brief File entry for **BDiskFormatFactory**.
   struct BFileDescriptor final {
     Char  fFileName[kNeFSCatalogNameLen];
     Int32 fKind;
   };
 
- public:
+public:
   explicit BDiskFormatFactory() = default;
   ~BDiskFormatFactory()         = default;
 
@@ -250,7 +248,7 @@ class BDiskFormatFactory final {
 #endif
   }
 
- private:
+private:
   BootDev fDiskDev;
 };
 
@@ -281,7 +279,7 @@ inline Boolean BDiskFormatFactory<BootDev>::Format(const Char* part_name) {
   CopyMem(epm_boot->Magic, reinterpret_cast<VoidPtr>(const_cast<Char*>(kEPMMagic)),
           StrLen(kEPMMagic));
 
-  fDiskDev.Leak().mBase = kEPMBootBlockLba;  // always always resies at zero block.
+  fDiskDev.Leak().mBase = kEPMBootBlockLba; // always always resies at zero block.
 
   fDiskDev.Leak().mSize = sizeof(EPM_PART_BLOCK);
   fDiskDev.Write((Char*) epm_boot, sizeof(EPM_PART_BLOCK));
@@ -318,19 +316,19 @@ inline Boolean BDiskFormatFactory<BootDev>::Format(const Char* part_name) {
   /// 0: EFI
   /// 1: BOOTMGR
   /// 2: SYSTEM
-  constexpr auto kNumPartCnt = 2;
+  constexpr auto kNumPartCnt  = 2;
   constexpr auto kStartingLba = kGPTPartitionTableLBA + 1024;
 
   gpt_part.StartingLBA         = kStartingLba;
   gpt_part.NumPartitionEntries = kNumPartCnt;
-  
+
   /// To be computed
-  gpt_part.SizeOfEntries       = sizeof(GPT_PARTITION_ENTRY) * kNumPartCnt;
-  gpt_part.CRC32PartEntry      = 0x00000000; /// TODO
+  gpt_part.SizeOfEntries  = sizeof(GPT_PARTITION_ENTRY) * kNumPartCnt;
+  gpt_part.CRC32PartEntry = 0x00000000; /// TODO
 
   SetMem(gpt_part.Reserved2, 0, kSectorAlignGPT_PartTbl);
 
-  fDiskDev.Leak().mBase = kGPTPartitionTableLBA;  // always always resies at zero block.
+  fDiskDev.Leak().mBase = kGPTPartitionTableLBA; // always always resies at zero block.
   fDiskDev.Leak().mSize = sizeof(GPT_PARTITION_TABLE);
 
   fDiskDev.Write((Char*) &gpt_part, sizeof(GPT_PARTITION_TABLE));
@@ -343,6 +341,6 @@ inline Boolean BDiskFormatFactory<BootDev>::Format(const Char* part_name) {
 
   return YES;
 }
-}  // namespace Boot
+} // namespace Boot
 
-#endif  // __BOOTKIT_H__
+#endif // __BOOTKIT_H__

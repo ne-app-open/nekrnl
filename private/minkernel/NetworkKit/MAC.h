@@ -18,19 +18,19 @@ class MacAddressGetter;
 /// \brief This retrieves the MAC address of the device.
 /// \note Listens for the current NIC.
 class MacAddressGetter final {
- public:
+public:
   MacAddressGetter()  = default;
   ~MacAddressGetter() = default;
 
   NE_COPY_DEFAULT(MacAddressGetter)
 
- public:
+public:
   Array<UInt8, kMACAddrLen>& AsBytes();
 
- private:
+private:
   Array<UInt8, kMACAddrLen> fMacAddress;
 };
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

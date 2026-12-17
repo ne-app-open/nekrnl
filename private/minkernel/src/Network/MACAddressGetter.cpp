@@ -11,4 +11,4 @@ Array<UInt8, kMACAddrLen>& MacAddressGetter::AsBytes() {
   return this->fMacAddress;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

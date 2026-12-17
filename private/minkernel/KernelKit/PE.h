@@ -33,7 +33,7 @@ typedef struct LDR_EXEC_HEADER final {
 } LDR_EXEC_HEADER, *LDR_EXEC_HEADER_PTR;
 
 typedef struct LDR_OPTIONAL_HEADER final {
-  Ne::Kernel::UInt16 Magic;  // 0x010b - PE32, 0x020b - PE32+ (64 bit)
+  Ne::Kernel::UInt16 Magic; // 0x010b - PE32, 0x020b - PE32+ (64 bit)
   Ne::Kernel::UInt8  MajorLinkerVersion;
   Ne::Kernel::UInt8  MinorLinkerVersion;
   Ne::Kernel::UInt32 SizeOfCode;
@@ -93,9 +93,9 @@ typedef struct LDR_EXPORT_DIRECTORY {
   Ne::Kernel::UInt32 Base;
   Ne::Kernel::UInt32 NumberOfFunctions;
   Ne::Kernel::UInt32 NumberOfNames;
-  Ne::Kernel::UInt32 AddressOfFunctions;  // export table rva
+  Ne::Kernel::UInt32 AddressOfFunctions; // export table rva
   Ne::Kernel::UInt32 AddressOfNames;
-  Ne::Kernel::UInt32 AddressOfNameOrdinal;  // ordinal table rva
+  Ne::Kernel::UInt32 AddressOfNameOrdinal; // ordinal table rva
 } LDR_EXPORT_DIRECTORY, *LDR_EXPORT_DIRECTORY_PTR;
 
 typedef struct LDR_IMPORT_DIRECTORY {

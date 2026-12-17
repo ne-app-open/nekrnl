@@ -18,28 +18,28 @@
 
 #ifndef kPageMax
 #define kPageMax (0x200)
-#endif  //! kPageMax
+#endif //! kPageMax
 
 #ifndef kPageAlign
 #define kPageAlign (0x08)
-#endif  //! kPageAlign
+#endif //! kPageAlign
 
 #ifndef kPageSize
 #define kPageSize (0x1000)
-#endif  // !kPageSize
+#endif // !kPageSize
 
 #ifndef kAlign
 #define kAlign __BIGGEST_ALIGNMENT__
-#endif  // !kAlign
+#endif // !kAlign
 
 EXTERN_C void hal_flush_tlb();
 EXTERN_C void hal_invl_tlb(Ne::Kernel::VoidPtr addr);
 EXTERN_C void hal_write_cr3(Ne::Kernel::VoidPtr cr3);
 EXTERN_C void hal_write_cr0(Ne::Kernel::VoidPtr bit);
 
-EXTERN_C Ne::Kernel::VoidPtr hal_read_cr0();  // @brief CPU control register.
-EXTERN_C Ne::Kernel::VoidPtr hal_read_cr2();  // @brief Fault address.
-EXTERN_C Ne::Kernel::VoidPtr hal_read_cr3();  // @brief Page directory inside cr3 register.
+EXTERN_C Ne::Kernel::VoidPtr hal_read_cr0(); // @brief CPU control register.
+EXTERN_C Ne::Kernel::VoidPtr hal_read_cr2(); // @brief Fault address.
+EXTERN_C Ne::Kernel::VoidPtr hal_read_cr3(); // @brief Page directory inside cr3 register.
 
 namespace Ne::Kernel::HAL {
 namespace Detail {
@@ -60,35 +60,35 @@ namespace Detail {
   inline UInt8 control_register_cast(ControlRegisterBits reg) {
     return static_cast<UInt8>(reg);
   }
-}  // namespace Detail
+} // namespace Detail
 
 auto mm_alloc_bitmap(Boolean wr, Boolean user, SizeT size, Bool is_page, SizeT pad = 0) -> VoidPtr;
 auto mm_free_bitmap(VoidPtr page_ptr) -> Bool;
-}  // namespace Ne::Kernel::HAL
+} // namespace Ne::Kernel::HAL
 
 namespace Ne::Kernel {
 struct PTE {
   UInt64 Present : 1;
   UInt64 Wr : 1;
   UInt64 User : 1;
-  UInt64 Pwt : 1;  // Page-level Write-Through
-  UInt64 Pcd : 1;  // Page-level Cache Disable
+  UInt64 Pwt : 1; // Page-level Write-Through
+  UInt64 Pcd : 1; // Page-level Cache Disable
   UInt64 Accessed : 1;
   UInt64 Dirty : 1;
-  UInt64 Pat : 1;  // Page Attribute Table (or PS for PDE)
+  UInt64 Pat : 1; // Page Attribute Table (or PS for PDE)
   UInt64 Global : 1;
-  UInt64 Ignored1 : 3;          // Available to software
-  UInt64 PhysicalAddress : 40;  // Physical page frame address (bits 12–51)
-  UInt64 Ignored2 : 7;          // More software bits / reserved
-  UInt64 ProtectionKey : 4;     // Optional (if PKU enabled)
-  UInt64 Nx : 1;                // No Execute, bit 63
+  UInt64 Ignored1 : 3;         // Available to software
+  UInt64 PhysicalAddress : 40; // Physical page frame address (bits 12–51)
+  UInt64 Ignored2 : 7;         // More software bits / reserved
+  UInt64 ProtectionKey : 4;    // Optional (if PKU enabled)
+  UInt64 Nx : 1;               // No Execute, bit 63
 };
 
 struct PDE {
   ATTRIBUTE(aligned(kib_cast(4))) PTE fPTE[512];
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // __NE_AMD64__
+#endif // __NE_AMD64__
 
 #endif

@@ -9,7 +9,7 @@
 
 #ifndef __INC_NETWORK_DEVICE_H__
 #include <NetworkKit/NetworkDevice.h>
-#endif  // __INC_NETWORK_DEVICE_H__
+#endif // __INC_NETWORK_DEVICE_H__
 
 namespace Ne::Kernel {
 inline NetworkDevice::NetworkDevice(
@@ -26,4 +26,4 @@ inline NetworkDevice::~NetworkDevice() {
 
   if (fCleanup) fCleanup();
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

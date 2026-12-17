@@ -20,7 +20,7 @@ STATIC Boolean              kATADetected                  = false;
 STATIC Int32 kATADeviceType ATTRIBUTE(unused)             = kATADeviceCount;
 STATIC UInt16               kATAIdentifyData[kATADataLen] = {0};
 STATIC Ne::Kernel::PCI::Device kATADevice;
-STATIC Char                kATADiskModel[50] ATTRIBUTE(unused) = {"GENERIC DMA"};
+STATIC Char                    kATADiskModel[50] ATTRIBUTE(unused) = {"GENERIC DMA"};
 
 Boolean drv_std_wait_io(UInt16 IO) {
   for (int i = 0; i < 400; i++) rt_in8(IO + ATA_REG_STATUS);
@@ -56,7 +56,7 @@ Boolean drv_std_init(UInt16 Bus, UInt8 Drive, UInt16& OutBus, UInt8& OutMaster) 
   PCI::Iterator iterator(Types::PciDeviceKind::MassStorageController);
 
   for (SizeT device_index = 0; device_index < NE_BUS_COUNT; ++device_index) {
-    kATADevice = iterator[device_index].Leak();  // And then leak the reference.
+    kATADevice = iterator[device_index].Leak(); // And then leak the reference.
 
     /// IDE interface
     if (kATADevice.Subclass() == 0x01) {
@@ -71,9 +71,9 @@ namespace Ne::Kernel::Detail {
 struct PRDEntry final {
   UInt32 mAddress;
   UInt16 mByteCount;
-  UInt16 mFlags;  /// @param PRD flags, set to 0x8000 to indicate end of prd.
+  UInt16 mFlags; /// @param PRD flags, set to 0x8000 to indicate end of prd.
 };
-}  // namespace Ne::Kernel::Detail
+} // namespace Ne::Kernel::Detail
 
 static UIntPtr kReadAddr  = mib_cast(2);
 static UIntPtr kWriteAddr = mib_cast(2) + kib_cast(64);
@@ -99,21 +99,21 @@ Void drv_std_read(UInt64 Lba, UInt16 IO, UInt8 Master, Char* Buf, SizeT SectorSz
   rt_out8(IO + ATA_REG_LBA3, (Lba) >> 24);
 
   Ne::Kernel::Detail::PRDEntry* prd =
-      (Ne::Kernel::Detail::PRDEntry*) (kATADevice.Bar(0x20) + 4);  // The PRDEntry is not correct.
+      (Ne::Kernel::Detail::PRDEntry*) (kATADevice.Bar(0x20) + 4); // The PRDEntry is not correct.
 
   prd->mAddress   = (UInt32) (UIntPtr) kReadAddr;
   prd->mByteCount = Size - 1;
-  prd->mFlags     = 0x8000;  // indicate the end of prd.
+  prd->mFlags     = 0x8000; // indicate the end of prd.
 
   rt_out32(kATADevice.Bar(0x20) + 0x04, (UInt32) (UIntPtr) prd);
 
   rt_out8(kATADevice.Bar(0x20) + ATA_REG_COMMAND, ATA_CMD_READ_DMA);
 
-  rt_out8(kATADevice.Bar(0x20) + 0x00, 0x09);  // Start DMA engine
+  rt_out8(kATADevice.Bar(0x20) + 0x00, 0x09); // Start DMA engine
 
   while (rt_in8(kATADevice.Bar(0x20) + ATA_REG_STATUS) & 0x01);
 
-  rt_out8(kATADevice.Bar(0x20) + 0x00, 0x00);  // Stop DMA engine
+  rt_out8(kATADevice.Bar(0x20) + 0x00, 0x00); // Stop DMA engine
 
   rt_copy_memory((VoidPtr) kReadAddr, (VoidPtr) Buf, Size);
 
@@ -148,11 +148,11 @@ Void drv_std_write(UInt64 Lba, UInt16 IO, UInt8 Master, Char* Buf, SizeT SectorS
   rt_out32(kATADevice.Bar(0x20) + 0x04, (UInt32) (UIntPtr) prd);
   rt_out8(kATADevice.Bar(0x20) + ATA_REG_COMMAND, ATA_CMD_WRITE_DMA);
 
-  rt_out8(IO + 0x00, 0x09);  // Start DMA engine
+  rt_out8(IO + 0x00, 0x09); // Start DMA engine
 
   while (rt_in8(kATADevice.Bar(0x20) + ATA_REG_STATUS) & 0x01);
 
-  rt_out8(kATADevice.Bar(0x20) + 0x00, 0x00);  // Stop DMA engine
+  rt_out8(kATADevice.Bar(0x20) + 0x00, 0x00); // Stop DMA engine
 
   delete prd;
   prd = nullptr;

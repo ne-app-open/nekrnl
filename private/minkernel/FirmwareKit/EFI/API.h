@@ -19,7 +19,7 @@ class BootTextWriter;
 
 #include <BootKit/BootKit.h>
 #include <modules/CoreGfx/CoreGfx.h>
-#endif  // ifdef __BOOTZ__
+#endif // ifdef __BOOTZ__
 
 inline EfiSystemTable*  ST = nullptr;
 inline EfiBootServices* BS = nullptr;
@@ -69,7 +69,7 @@ inline void ThrowError(const EfiCharType* ErrorCode, const EfiCharType* Reason) 
 
   Boot::Stop();
 }
-}  // namespace Boot
+} // namespace Boot
 
 inline void fw_init_efi(EfiSystemTable* SystemTable) {
   ST = SystemTable;
@@ -80,6 +80,6 @@ inline void fw_init_efi(EfiSystemTable* SystemTable) {
 
 #include <BootKit/Platform.h>
 
-#endif  // ifdef __BOOTZ__
+#endif // ifdef __BOOTZ__
 
 #endif /* ifndef __EFI_API__ */

@@ -25,13 +25,13 @@ STATIC ATTRIBUTE(unused)
 UInt64 kRPCHostPid = 0;
 
 STATIC ATTRIBUTE(unused)
-User* kDrvHostUser = nullptr;
+User*  kDrvHostUser = nullptr;
 
 STATIC ATTRIBUTE(unused)
-User* kBaseHostUser = nullptr;
+User*  kBaseHostUser = nullptr;
 
 STATIC ATTRIBUTE(unused)
-User* kRPCHostUser = nullptr;
+User*  kRPCHostUser = nullptr;
 
 ATTRIBUTE(unused) BOOL kShutdownScheduled = NO;
 
@@ -68,15 +68,16 @@ IMPORT_C Void __ne_attach_rpc_service(Void) {
 }
 
 IMPORT_C Void __ne_call_shutdown_service(Void) {
-    if (kBaseHostUser == kCurrentUser) {
-      if (!kShutdownScheduled)
-        kShutdownScheduled = YES;
-      
-      kout << (kShutdownScheduled ? "Shutdown Called.\r" : "Nothing changed.\r");
-    }
+  if (kBaseHostUser == kCurrentUser) {
+    if (!kShutdownScheduled) kShutdownScheduled = YES;
+
+    kout << (kShutdownScheduled ? "Shutdown Called.\r" : "Nothing changed.\r");
+  }
 }
 
 IMPORT_C Void _rtl_debug_break(Void) {
   auto& process = UserProcessScheduler::The().TheCurrentProcess();
   process.Crash();
 }
+
+// EOF

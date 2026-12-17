@@ -36,7 +36,7 @@ Boot::BootTextWriter& Boot::BootTextWriter::Write(const CharacterTypeUTF16* str)
   }
 #else
   NE_UNUSED(str);
-#endif  // ifdef __DEBUG__
+#endif // ifdef __DEBUG__
 
   return *this;
 }
@@ -64,7 +64,7 @@ Boot::BootTextWriter& Boot::BootTextWriter::Write(const Char* str) {
   }
 #else
   NE_UNUSED(str);
-#endif  // ifdef __DEBUG__
+#endif // ifdef __DEBUG__
 
   return *this;
 }
@@ -90,7 +90,7 @@ Boot::BootTextWriter& Boot::BootTextWriter::Write(const UChar* str) {
   }
 #else
   NE_UNUSED(str);
-#endif  // ifdef __DEBUG__
+#endif // ifdef __DEBUG__
 
   return *this;
 }
@@ -107,7 +107,7 @@ Boot::BootTextWriter& Boot::BootTextWriter::WriteCharacter(CharacterTypeUTF16 c)
   ST->ConOut->OutputString(ST->ConOut, str);
 #else
   NE_UNUSED(c);
-#endif  // ifdef __DEBUG__
+#endif // ifdef __DEBUG__
 
   return *this;
 }
@@ -118,7 +118,7 @@ Boot::BootTextWriter& Boot::BootTextWriter::Write(const UInt64& x) {
   this->_Write(x);
 #else
   NE_UNUSED(x);
-#endif  // ifdef __DEBUG__
+#endif // ifdef __DEBUG__
 
   return *this;
 }
@@ -145,7 +145,7 @@ Boot::BootTextWriter& Boot::BootTextWriter::_Write(const UInt64& x) {
   this->WriteCharacter(kNumberList[h]);
 #else
   NE_UNUSED(x);
-#endif  // ifdef __DEBUG__
+#endif // ifdef __DEBUG__
 
   return *this;
 }

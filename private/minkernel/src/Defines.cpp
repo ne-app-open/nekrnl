@@ -5,4 +5,4 @@
 
 #include <NeKit/Config.h>
 
-namespace Ne::Kernel {}  // namespace Ne::Kernel
+namespace Ne::Kernel {} // namespace Ne::Kernel

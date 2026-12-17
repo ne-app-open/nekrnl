@@ -16,7 +16,7 @@
 
 namespace Ne::Kernel {
 class PACKED SDT {
- public:
+public:
   Char   Signature[4];
   UInt32 Length;
   UInt8  Revision;
@@ -29,7 +29,7 @@ class PACKED SDT {
 };
 
 class PACKED RSDP : public SDT {
- public:
+public:
   UInt32  RsdtAddress;
   UIntPtr XsdtAddress;
   UInt8   ExtendedChecksum;
@@ -37,7 +37,7 @@ class PACKED RSDP : public SDT {
 };
 
 class PACKED ConfigHeader {
- public:
+public:
   UInt64 BaseAddress;
   UInt16 PciSegGroup;
   UInt8  StartBus;
@@ -56,7 +56,7 @@ enum ACPI_ADDRESS_SPACE_KIND : UInt8 {
 };
 
 class PACKED ACPI_ADDRESS final {
- public:
+public:
   UInt8   AddressSpaceId;
   UInt8   RegisterBitWidth;
   UInt8   RegisterBitOffset;
@@ -65,7 +65,7 @@ class PACKED ACPI_ADDRESS final {
 };
 
 class PACKED RSDT final {
- public:
+public:
   Char   Signature[4];
   UInt32 Length;
   UInt8  Revision;
@@ -77,6 +77,6 @@ class PACKED RSDT final {
   UInt32 CreatorRevision;
   UInt32 AddressArr[1];
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // !__ACPI__
+#endif // !__ACPI__

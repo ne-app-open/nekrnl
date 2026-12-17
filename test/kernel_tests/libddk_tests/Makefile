@@ -1,19 +1,28 @@
 ##################################################
 # (c) Amlal El Mahrouss and NeKernel Authors, licensed under the Apache 2.0 license.
-# This file is for libsystem testing.
+# This file is for libDDK testing.
 ##################################################
 
-GCC=x86_64-w64-mingw32-g++ -Wl,-subsystem=17
-LIB=-L../../private/libDDK -lDDK
-STD=-std=c++20 -DKT_TESTING_ENABLED
-INCLUDE=-I../../private -I../../public -I../../public/frameworks/ -I../../ 
+ROOT=../../..
 
-OBJ_FILES = 
+GCC=x86_64-w64-mingw32-g++ -Wl,-subsystem=17
+LIB=-L$(ROOT)/private/libDDK -lDDK -L$(ROOT)/private/libSystem -lSystem
+STD=-std=c++20 -DKT_TESTING_ENABLED -D__NEOSKRNL__
+INCLUDE=-I$(ROOT)/private/libSystem -I$(ROOT)/private/libDDK -I$(ROOT)/private/libPThread \
+	-I$(ROOT)/private/libPOSIX -I$(ROOT)/private -I$(ROOT)/public/frameworks -I$(ROOT)
+
+OBJ_FILES = \
+	string.test.exe \
+	alloc.test.exe
 
 .PHONY: all
 all: $(OBJ_FILES)
 
 %.exe: %.cc
 	@echo "==> Building test: $@"
-	$(GCC) $(LIB) $< \
-		$(STD) $(INCLUDE) -o $(basename $<).exe
+	$(GCC) $< \
+		$(STD) $(INCLUDE) $(LIB) -o $(basename $<).exe
+
+.PHONY: clean
+clean:
+	rm -f $(OBJ_FILES)

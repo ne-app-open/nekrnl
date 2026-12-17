@@ -11,11 +11,13 @@
 /// @file KPC.h
 /// @brief Ne::Kernel Procedure Code.
 
-#define err_local_ok() \
-  (Ne::Kernel::UserProcessScheduler::The().TheCurrentProcess().GetLocalCode() == Ne::Kernel::kErrorSuccess)
+#define err_local_ok()                                                                             \
+  (Ne::Kernel::UserProcessScheduler::The().TheCurrentProcess().GetLocalCode() ==                   \
+   Ne::Kernel::kErrorSuccess)
 
-#define err_local_fail() \
-  (Ne::Kernel::UserProcessScheduler::The().TheCurrentProcess().GetLocalCode() != Ne::Kernel::kErrorSuccess)
+#define err_local_fail()                                                                           \
+  (Ne::Kernel::UserProcessScheduler::The().TheCurrentProcess().GetLocalCode() !=                   \
+   Ne::Kernel::kErrorSuccess)
 
 #define err_local_get() (Ne::Kernel::UserProcessScheduler::The().TheCurrentProcess().GetLocalCode())
 
@@ -81,6 +83,6 @@ inline constexpr KPCError kErrorUnimplemented = -1;
 /// @param void no params are needed.
 /// @return if error-free: false, otherwise true.
 Boolean err_bug_check_raise(Void);
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

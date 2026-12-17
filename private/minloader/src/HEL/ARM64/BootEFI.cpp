@@ -54,12 +54,12 @@ EXTERN EfiBootServices* BS;
 EFI_EXTERN_C EFI_API Int32 BootloaderMain(EfiHandlePtr image_handle, EfiSystemTable* sys_table) {
   if (!image_handle || !sys_table) return kEfiFail;
 
-  fw_init_efi(sys_table);  ///! Init the EFI library.
+  fw_init_efi(sys_table); ///! Init the EFI library.
 
   kHandoverHeader = new HEL::BootInfoHeader();
 
 #ifdef BOOTZ_USE_FB
-  if (!boot_init_fb()) return kEfiFail;  ///! Init the GOP.
+  if (!boot_init_fb()) return kEfiFail; ///! Init the GOP.
 
   for (SizeT index_vt = 0; index_vt < sys_table->NumberOfTableEntries; ++index_vt) {
     Char* vendor_table =
@@ -84,7 +84,7 @@ EFI_EXTERN_C EFI_API Int32 BootloaderMain(EfiHandlePtr image_handle, EfiSystemTa
   kHandoverHeader->f_GOP.f_PixelPerLine = kGop->Mode->Info->PixelsPerScanLine;
   kHandoverHeader->f_GOP.f_PixelFormat  = kGop->Mode->Info->PixelFormat;
   kHandoverHeader->f_GOP.f_Size         = kGop->Mode->FrameBufferSize;
-#endif  // BOOTZ_USE_FB
+#endif // BOOTZ_USE_FB
 
   // ------------------------------------------- //
   // Grab MP services, extended to runtime.	   //
@@ -148,7 +148,7 @@ EFI_EXTERN_C EFI_API Int32 BootloaderMain(EfiHandlePtr image_handle, EfiSystemTa
 
   if (reader_hal.Blob()) {
     kHandoverHeader->f_HALImage = reader_hal.Blob();
-    kHandoverHeader->f_HALSz = reader_hal.Size();
+    kHandoverHeader->f_HALSz    = reader_hal.Size();
   }
 
   Boot::BootFileReader reader_kernel(L"vmoskrnl.exe", image_handle);

@@ -68,13 +68,13 @@ inline Void rt_halt() {
 inline Void hal_wfi(Void) {
   asm volatile("wfi");
 }
-}  // namespace Ne::Kernel::HAL
+} // namespace Ne::Kernel::HAL
 
 inline Ne::Kernel::VoidPtr kKernelBitMpStart = nullptr;
 inline Ne::Kernel::UIntPtr kKernelBitMpSize  = 0UL;
 
 #include <HALKit/ARM64/Paging.h>
 
-#endif  // __NE_ARM64__
+#endif // __NE_ARM64__
 
 #endif

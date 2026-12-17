@@ -10,9 +10,9 @@
 #include <modules/ACPI/ACPI.h>
 
 namespace Ne::Kernel {
-  
+
 struct PACKED HPETAddressStructure final {
-  Ne::Kernel::UInt8  AddressSpaceId;  // 0 - system memory, 1 - system I/O
+  Ne::Kernel::UInt8  AddressSpaceId; // 0 - system memory, 1 - system I/O
   Ne::Kernel::UInt8  RegisterBitWidth;
   Ne::Kernel::UInt8  RegisterBitOffset;
   Ne::Kernel::UInt8  Reserved;
@@ -20,18 +20,18 @@ struct PACKED HPETAddressStructure final {
 };
 
 struct PACKED HPETHeader final : public SDT {
-  Ne::Kernel::UInt8        HardwareRevId;
-  Ne::Kernel::UInt8        ComparatorCount : 5;
-  Ne::Kernel::UInt8        CounterSize : 1;
-  Ne::Kernel::UInt8        Reserved : 1;
-  Ne::Kernel::UInt8        LegacyReplacement : 1;
-  Ne::Kernel::UInt16       PciVendorId;
+  Ne::Kernel::UInt8    HardwareRevId;
+  Ne::Kernel::UInt8    ComparatorCount : 5;
+  Ne::Kernel::UInt8    CounterSize : 1;
+  Ne::Kernel::UInt8    Reserved : 1;
+  Ne::Kernel::UInt8    LegacyReplacement : 1;
+  Ne::Kernel::UInt16   PciVendorId;
   HPETAddressStructure Address;
-  Ne::Kernel::UInt8        HpetNumber;
-  Ne::Kernel::UInt16       MinimumTick;
-  Ne::Kernel::UInt8        PageProtection;
+  Ne::Kernel::UInt8    HpetNumber;
+  Ne::Kernel::UInt16   MinimumTick;
+  Ne::Kernel::UInt8    PageProtection;
 };
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

@@ -90,4 +90,4 @@ ErrorOr<voidPtr> ACPIFactoryInterface::operator[](const Char* signature) {
   if (!signature) return ErrorOr<voidPtr>{-kErrorInvalidData};
   return this->Find(signature);
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

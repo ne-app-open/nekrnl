@@ -9,17 +9,16 @@
 #include <CoreFoundation/headers/Foundation.h>
 
 namespace CF {
-template <class T>
-class CFAtom _FINAL {
- public:
+template <class T> class CFAtom _FINAL {
+public:
   explicit CFAtom() = default;
   ~CFAtom()         = default;
 
- public:
+public:
   CFAtom& operator=(const CFAtom&) = delete;
   CFAtom(const CFAtom&)            = delete;
 
- public:
+public:
   const T& operator[](const T& bit) { return (fArrayOfAtoms & (T{1} << bit)); }
   void     operator|(const T& bit) { fArrayOfAtoms |= (T{1} << bit); }
 
@@ -27,9 +26,9 @@ class CFAtom _FINAL {
 
   friend Boolean operator!=(CFAtom<T>& atomic, const T& idx) { return atomic[idx] == idx; }
 
- private:
+private:
   T fArrayOfAtoms;
 };
-}  // namespace CF
+} // namespace CF
 
 #endif

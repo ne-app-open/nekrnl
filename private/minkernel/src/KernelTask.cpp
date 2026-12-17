@@ -61,4 +61,4 @@ Bool KernelTaskHelper::IsValid(const KernelTask& task_ref) {
   return task_ref.Image.HasImage() && task_ref.Image.HasCode();
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

@@ -21,7 +21,7 @@ typedef struct HAL_HARDWARE_THREAD {
   Ne::Kernel::UIntPtr fFramePtr;
   Ne::Kernel::UInt8   fPrivileged : 1;
   Ne::Kernel::UInt32  fPageMemoryFlags;
-  hal_ap_kind     fIdentNumber;
+  hal_ap_kind         fIdentNumber;
 } HAL_HARDWARE_THREAD;
 
 /// @brief Set PC to specific hart.
@@ -29,6 +29,6 @@ typedef struct HAL_HARDWARE_THREAD {
 /// @param epc the pc.
 /// @return
 EXTERN_C Ne::Kernel::Void hal_set_pc_to_hart(HAL_HARDWARE_THREAD* hart, Ne::Kernel::VoidPtr epc);
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

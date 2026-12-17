@@ -44,7 +44,7 @@
 #endif
 
 #ifndef ARRAY_SIZE
-#define ARRAY_SIZE(a) \
+#define ARRAY_SIZE(a)                                                                              \
   (((sizeof(a) / sizeof(*(a))) / (static_cast<Ne::Kernel::Size>(!(sizeof(a) % sizeof(*(a)))))))
 #endif
 
@@ -52,15 +52,15 @@
 
 #ifndef ALIGN
 #define ALIGN(X) __attribute__((aligned(X)))
-#endif  // #ifndef ALIGN
+#endif // #ifndef ALIGN
 
 #ifndef ATTRIBUTE
 #define ATTRIBUTE(...) __attribute__((__VA_ARGS__))
-#endif  // #ifndef ATTRIBUTE
+#endif // #ifndef ATTRIBUTE
 
 #ifndef __NE_VER__
 #define __NE_VER__ (2024)
-#endif  // !__NE_VER__
+#endif // !__NE_VER__
 
 #ifndef EXTERN
 #define EXTERN extern
@@ -75,8 +75,8 @@
 #endif
 
 #ifndef END_ENUM
-#define END_ENUM() \
-  }                \
+#define END_ENUM()                                                                                 \
+  }                                                                                                \
   ;
 #endif
 
@@ -94,7 +94,7 @@
 
 #ifndef RTL_ALLOCA
 #define RTL_ALLOCA(sz) __builtin_alloca(sz)
-#endif  // #ifndef RTL_ALLOCA
+#endif // #ifndef RTL_ALLOCA
 
 #ifndef CANT_REACH
 #define CANT_REACH() __builtin_unreachable()
@@ -118,7 +118,7 @@
 
 #ifndef RGB
 #define RGB(R, G, B) ((Ne::Kernel::UInt32) ((0xFF << 24) | ((R) << 16) | ((G) << 8) | (B)))
-#endif  // !RGB
+#endif // !RGB
 
 #ifdef __NE_AMD64__
 #define DBG_TRAP() asm volatile("int $3")
@@ -129,9 +129,10 @@
 #define LIKELY(ARG) ((ARG) ? MUST_PASS(NO) : ((Ne::Kernel::Void) 0))
 #define UNLIKELY(ARG) LIKELY(!(ARG))
 
-#define RTL_ENDIAN(address, value)                                                           \
-  (((reinterpret_cast<Ne::Kernel::Char*>(address)[0]) == (value)) ? (Ne::Kernel::Endian::kEndianBig) \
-                                                              : (Ne::Kernel::Endian::kEndianLittle))
+#define RTL_ENDIAN(address, value)                                                                 \
+  (((reinterpret_cast<Ne::Kernel::Char*>(address)[0]) == (value))                                  \
+       ? (Ne::Kernel::Endian::kEndianBig)                                                          \
+       : (Ne::Kernel::Endian::kEndianLittle))
 
 #define Yes true
 #define No false
@@ -146,7 +147,7 @@
 
 #ifdef RTL_INIT_OBJECT
 #undef RTL_INIT_OBJECT
-#endif  // ifdef RTL_INIT_OBJECT
+#endif // ifdef RTL_INIT_OBJECT
 
 #define RTL_INIT_OBJECT(OBJ, TYPE, ...) TYPE OBJ = TYPE(__VA_ARGS__)
 

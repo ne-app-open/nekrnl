@@ -16,13 +16,12 @@
 namespace Ne::Kernel {
 
 /// @brief Reference wrapper class.
-template <typename T>
-class Ref final {
- public:
+template <typename T> class Ref final {
+public:
   Ref()  = default;
   ~Ref() = default;
 
- public:
+public:
   using Type      = T;
   using ConstType = const T&;
   using RefType   = T&;
@@ -43,7 +42,7 @@ class Ref final {
 
   NE_COPY_DEFAULT(Ref)
 
- public:
+public:
   Type operator->() const { return fClass; }
 
   Type& Leak() { return fClass; }
@@ -63,14 +62,13 @@ class Ref final {
     }
   }
 
- private:
+private:
   Type fClass;
 };
 
 /// @brief Non Nullable Reference class.
-template <typename T>
-class NonNullRef final {
- public:
+template <typename T> class NonNullRef final {
+public:
   using RefType = Ref<T>;
   using Type    = T;
 
@@ -88,13 +86,13 @@ class NonNullRef final {
   NonNullRef& operator=(const NonNullRef<T>& ref) = delete;
   NonNullRef(const NonNullRef<T>& ref)            = delete;
 
- private:
+private:
   Ref<T> fRef{};
 };
 
 using RefAny        = Ref<Any>;
 using NonNullRefAny = NonNullRef<Any>;
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // ifndef _NEKIT_REF_H_
+#endif // ifndef _NEKIT_REF_H_

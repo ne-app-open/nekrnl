@@ -12,8 +12,7 @@
 
 namespace Ne::Kernel {
 
-template <class T>
-inline T* tls_new_ptr(void) {
+template <class T> inline T* tls_new_ptr(void) {
   using namespace Ne::Kernel;
 
   auto ref_process = UserProcessScheduler::The().TheCurrentProcess();
@@ -27,8 +26,7 @@ inline T* tls_new_ptr(void) {
 
 //! @brief Delete process pointer.
 //! @param obj The pointer to delete.
-template <class T>
-inline Ne::Kernel::Bool tls_delete_ptr(T* obj) {
+template <class T> inline Ne::Kernel::Bool tls_delete_ptr(T* obj) {
   using namespace Ne::Kernel;
 
   if (!obj) return No;
@@ -42,15 +40,13 @@ inline Ne::Kernel::Bool tls_delete_ptr(T* obj) {
 
 //! @brief Delete process pointer.
 //! @param obj The pointer to delete.
-template <class T>
-inline Ne::Kernel::Bool tls_delete_ptr(Ne::Kernel::ErrorOr<T> obj) {
+template <class T> inline Ne::Kernel::Bool tls_delete_ptr(Ne::Kernel::ErrorOr<T> obj) {
   return tls_delete_ptr(obj.Leak());
 }
 
 //! @brief Delete process pointer.
 //! @param obj The pointer to delete.
-template <class T>
-inline Ne::Kernel::Bool tls_delete_ptr(Ne::Kernel::ErrorOr<T*> obj) {
+template <class T> inline Ne::Kernel::Bool tls_delete_ptr(Ne::Kernel::ErrorOr<T*> obj) {
   return tls_delete_ptr(obj->Leak());
 }
 
@@ -59,8 +55,7 @@ inline Ne::Kernel::Bool tls_delete_ptr(Ne::Kernel::ErrorOr<T*> obj) {
 /// @tparam ...Args varg class type.
 /// @param args arguments list.
 /// @return Class instance.
-template <class T, class... Args>
-T* tls_new_class(Args&&... args) {
+template <class T, class... Args> T* tls_new_class(Args&&... args) {
   using namespace Ne::Kernel;
 
   T* obj = tls_new_ptr<T>();
@@ -77,8 +72,7 @@ T* tls_new_class(Args&&... args) {
 /// @tparam T
 /// @param obj
 /// @return
-template <class T>
-inline Ne::Kernel::Bool tls_delete_class(T* obj) {
+template <class T> inline Ne::Kernel::Bool tls_delete_class(T* obj) {
   using namespace Ne::Kernel;
 
   if (!obj) return No;
@@ -87,4 +81,4 @@ inline Ne::Kernel::Bool tls_delete_class(T* obj) {
   return tls_delete_ptr(obj);
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

@@ -37,20 +37,20 @@ struct DeviceHeader {
 
 namespace Detail {
   class BAR {
-   public:
+  public:
     UIntPtr BAR;
     SizeT   Size;
   };
-}  // namespace Detail
+} // namespace Detail
 
 class BAR {
- public:
+public:
   Detail::BAR BAR1;
   Detail::BAR BAR2;
   Detail::BAR BAR3;
   Detail::BAR BAR4;
   Detail::BAR BAR5;
 };
-}  // namespace Ne::Kernel::PCI
+} // namespace Ne::Kernel::PCI
 
 #endif

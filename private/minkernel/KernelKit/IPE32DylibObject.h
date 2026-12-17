@@ -19,25 +19,25 @@ namespace Ne::Kernel {
  * Load library from this class
  */
 class IPE32DylibObject final NE_DYLIB_OBJECT {
- public:
+public:
   explicit IPE32DylibObject() = default;
   ~IPE32DylibObject()         = default;
 
- public:
+public:
   NE_COPY_DEFAULT(IPE32DylibObject)
 
   using DylibTraitsPtr   = DylibTraits*;
   using DylibTraitsPtrX2 = DylibTraitsPtr*;
 
- private:
+private:
   DylibTraitsPtr fMounted{nullptr};
 
- public:
+public:
   DylibTraitsPtrX2 GetAddressOf() { return &fMounted; }
 
   DylibTraitsPtr Get() { return fMounted; }
 
- public:
+public:
   void Mount(DylibTraitsPtr to_mount) {
     if (!to_mount) return;
     if (!to_mount->ImageObject) return;
@@ -74,7 +74,7 @@ class IPE32DylibObject final NE_DYLIB_OBJECT {
     return ret;
   }
 
- private:
+private:
   using LoaderType = PE32Loader;
 
   LoaderType* fLoader{nullptr};
@@ -85,6 +85,6 @@ using IDylibRef = IPE32DylibObject*;
 EXTERN_C IDylibRef rtl_init_dylib_pe32(UserProcess& header);
 EXTERN_C Void      rtl_fini_dylib_pe32(UserProcess& header, IDylibRef lib, Bool* successful);
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif /* ifndef __KERNELKIT_PE32_SHARED_OBJECT_H__ */

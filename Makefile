@@ -1,8 +1,8 @@
 # Kernel release name and product name.
 
-RELEASE_NAME=Big Hole
+RELEASE_NAME=Overlord
 RELEASE_PRODUCT=Ne.app.NeKernel
-RELEASE_VERSION=v1.0.1
+RELEASE_VERSION=v1.0.2
 
 .PHONY: all
 all:

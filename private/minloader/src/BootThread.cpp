@@ -51,7 +51,7 @@ BootThread::BootThread(VoidPtr blob) : fStartAddress(nullptr), fBlob(blob) {
       writer.Write("BootZ: Not a PE32+ executable.\r");
       return;
     }
-#endif  // __NE_AMD64__ || __NE_ARM64__
+#endif // __NE_AMD64__ || __NE_ARM64__
 
 #if !defined(__nekernel_allow_non_nekernel_pe)
     if (opt_header_ptr->Subsystem != kNeKernelPESubsystem) {
@@ -188,7 +188,8 @@ Int32 BootThread::Start(HEL::BootInfoHeader* handover, Bool own_stack) {
   writer.Write("BootThread: ").Write(fBlobName).Write("\r");
 
   if (own_stack && handover->f_StackTop) {
-    return rt_jump_to_address(fStartAddress, fHandover, (UInt8*) ((UIntPtr) handover->f_StackTop - 8));
+    return rt_jump_to_address(fStartAddress, fHandover,
+                              (UInt8*) ((UIntPtr) handover->f_StackTop - 8));
   } else {
     auto ret = ((HEL::HandoverProc) fStartAddress)(fHandover);
     return ret;
@@ -211,6 +212,6 @@ Void BootThread::SetName(const Char* name) {
 bool BootThread::IsValid() {
   return fStartAddress != nullptr;
 }
-}  // namespace Boot
+} // namespace Boot
 
 // EOF

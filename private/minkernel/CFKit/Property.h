@@ -21,11 +21,11 @@ using PropertyId = UIntPtr;
 /// @brief Ne::Kernel property class.
 /// @note /prop/smp_max or /prop/kern_ver are properties.
 class Property {
- public:
+public:
   Property();
   virtual ~Property();
 
- public:
+public:
   Property& operator=(const Property&) = default;
   Property(const Property&)            = default;
 
@@ -33,18 +33,17 @@ class Property {
   PropertyId&     GetValue();
   KBasicString<>& GetKey();
 
- private:
+private:
   KString        fName{kMaxPropLen};
   PropertyId     fValue{0UL};
   Ref<XRN::GUID> fGUID{};
 };
 
-template <SizeT N>
-using PropertyArray = Array<Property, N>;
-}  // namespace Ne::Kernel::CF
+template <SizeT N> using PropertyArray = Array<Property, N>;
+} // namespace Ne::Kernel::CF
 
 namespace Ne::Kernel {
 using namespace Ne::Kernel::CF;
 }
 
-#endif  // !CFKIT_PROPS_H
+#endif // !CFKIT_PROPS_H

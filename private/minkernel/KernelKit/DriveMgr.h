@@ -40,31 +40,31 @@ enum {
   kBlockDevice      = 0xAD,
   kMassStorageDrive = 0xDA,
   kFloppyDrive      = 0xCD,
-  kOpticalDrive     = 0xDC,  // CD-ROM/DVD-ROM/Blu-Ray
+  kOpticalDrive     = 0xDC, // CD-ROM/DVD-ROM/Blu-Ray
   kTapeDrive        = 0xD7,
 
   /// Storage flags, combine with types.
-  kReadOnlyDrive    = 0x10,  // Read only drive
-  kEPMDrive         = 0x11,  // Explicit Partition Map.
-  kVEPMDrive        = 0x12,  // ESP w/ EPM partition.
-  kMBRDrive         = 0x13,  // PC classic partition scheme
-  kGPTDrive         = 0x14,  // PC new partition scheme
+  kReadOnlyDrive    = 0x10, // Read only drive
+  kEPMDrive         = 0x11, // Explicit Partition Map.
+  kVEPMDrive        = 0x12, // ESP w/ EPM partition.
+  kMBRDrive         = 0x13, // PC classic partition scheme
+  kGPTDrive         = 0x14, // PC new partition scheme
   kUnformattedDrive = 0x15,
   kStorageCount     = 9,
 };
 
 /// @brief Media drive trait type.
 struct DriveTrait final {
-  Char   fName[kDriveNameLen] = "/media/null";  // /System, /boot, //./Devices/USB...
-  UInt32 fKind{};                               // fMassStorage, fFloppy, fOpticalDrive.
-  UInt32 fFlags{};                              // fReadOnly, fEPMDrive...
+  Char   fName[kDriveNameLen] = "/media/null"; // /System, /boot, //./Devices/USB...
+  UInt32 fKind{};                              // fMassStorage, fFloppy, fOpticalDrive.
+  UInt32 fFlags{};                             // fReadOnly, fEPMDrive...
 
   /// @brief Packet drive (StorageKit compilant.)
   struct DrivePacket final {
-    VoidPtr fPacketContent{nullptr};             //! packet body.
-    Char    fPacketMime[kDriveNameLen] = "*/*";  //! identify what we're sending.
-    SizeT   fPacketSize{0UL};                    //! packet size
-    UInt32  fPacketCRC32{0UL};                   //! sanity crc, in case if good is set to false
+    VoidPtr fPacketContent{nullptr};            //! packet body.
+    Char    fPacketMime[kDriveNameLen] = "*/*"; //! identify what we're sending.
+    SizeT   fPacketSize{0UL};                   //! packet size
+    UInt32  fPacketCRC32{0UL};                  //! sanity crc, in case if good is set to false
     Boolean fPacketGood{YES};
     Lba     fPacketLba{0UL};
     Boolean fPacketReadOnly{NO};
@@ -93,13 +93,13 @@ typedef DriveTrait* DriveTraitPtr;
  * GetAddressOf(index).
  */
 class IMountpoint final {
- public:
+public:
   explicit IMountpoint() = default;
   ~IMountpoint()         = default;
 
   NE_COPY_DEFAULT(IMountpoint)
 
- public:
+public:
   DriveTrait& A() { return mA; }
   DriveTrait& B() { return mB; }
 
@@ -118,26 +118,26 @@ class IMountpoint final {
     err_local_get() = kErrorSuccess;
 
     switch (index) {
-      case kDriveIndexA:
-        return &mA;
-      case kDriveIndexB:
-        return &mB;
-      case kDriveIndexC:
-        return &mC;
-      case kDriveIndexD:
-        return &mD;
-      default: {
-        err_local_get() = kErrorNoSuchDisk;
-        kout << "No such disc letter.\r";
+    case kDriveIndexA:
+      return &mA;
+    case kDriveIndexB:
+      return &mB;
+    case kDriveIndexC:
+      return &mC;
+    case kDriveIndexD:
+      return &mD;
+    default: {
+      err_local_get() = kErrorNoSuchDisk;
+      kout << "No such disc letter.\r";
 
-        break;
-      }
+      break;
+    }
     }
 
     return nullptr;
   }
 
- private:
+private:
   DriveTrait mA, mB, mC, mD;
 };
 
@@ -166,6 +166,6 @@ namespace Detect {
 Void io_drv_input(DriveTrait::DrivePacket pckt);
 
 Void io_drv_output(DriveTrait::DrivePacket pckt);
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif /* ifndef KERNELKIT_DRIVEMGR_H */

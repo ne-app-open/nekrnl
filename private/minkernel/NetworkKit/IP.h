@@ -26,10 +26,10 @@ class RawIPAddress;
 class IPFactory;
 
 class RawIPAddress final {
- private:
+private:
   explicit RawIPAddress(UInt8 bytes[4]);
 
- public:
+public:
   ~RawIPAddress() = default;
 
   RawIPAddress& operator=(const RawIPAddress&) = default;
@@ -42,21 +42,21 @@ class RawIPAddress final {
   BOOL operator==(const RawIPAddress& ipv6);
   BOOL operator!=(const RawIPAddress& ipv6);
 
- private:
+private:
   UInt8 fAddr[kNeIP4Len] = {};
 
-  friend IPFactory;  // it is the one creating these addresses, thus this
-                     // is why the constructors are private.
+  friend IPFactory; // it is the one creating these addresses, thus this
+                    // is why the constructors are private.
 };
 
 /**
  * @brief IPv6 address.
  */
 class RawIPAddress6 final {
- private:
+private:
   explicit RawIPAddress6(UInt8 Bytes[16]);
 
- public:
+public:
   ~RawIPAddress6() = default;
 
   RawIPAddress6& operator=(const RawIPAddress6&) = default;
@@ -69,7 +69,7 @@ class RawIPAddress6 final {
   bool operator==(const RawIPAddress6& ipv6);
   bool operator!=(const RawIPAddress6& ipv6);
 
- private:
+private:
   UInt8 fAddr[kNeIP6Len] = {};
 
   friend IPFactory;
@@ -79,12 +79,12 @@ class RawIPAddress6 final {
  * @brief IP Creation helpers
  */
 class IPFactory final {
- public:
+public:
   static ErrorOr<KBasicString<UInt8>> ToKString(Ref<RawIPAddress6>& ipv6);
   static ErrorOr<KBasicString<UInt8>> ToKString(Ref<RawIPAddress>& ipv4);
   static BOOL                         IpCheckVersion4(const Char* ip);
 };
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

@@ -32,12 +32,12 @@ struct HPET_BLOCK : public Ne::Kernel::SDT {
   Ne::Kernel::UInt8  reserved : 1;
   Ne::Kernel::UInt8  legacy_replacement : 1;
   Ne::Kernel::UInt16 pci_vendor_id;
-  ACPI_ADDRESS   address;
+  ACPI_ADDRESS       address;
   Ne::Kernel::UInt8  hpet_number;
   Ne::Kernel::UInt16 minimum_tick;
   Ne::Kernel::UInt8  page_protection;
 } PACKED;
-}  // namespace Ne::Kernel::Detail
+} // namespace Ne::Kernel::Detail
 
 using namespace Ne::Kernel;
 
@@ -58,13 +58,13 @@ HardwareTimer::HardwareTimer(UInt64 ms) : fWaitFor(ms) {
   if (!(*((volatile UInt64*) ((UInt8*) fDigitalTimer + kHPETConfigRegValue)) & (1 << 0))) {
     *((volatile UInt64*) ((UInt8*) fDigitalTimer + kHPETConfigRegValue)) =
         *((volatile UInt64*) ((UInt8*) fDigitalTimer + kHPETConfigRegValue)) | (1 << 0) |
-        (1 << 3);  // enable timer & one shot conf
+        (1 << 3); // enable timer & one shot conf
   }
 }
 
 HardwareTimer::~HardwareTimer() {
   if (fDigitalTimer) fDigitalTimer = nullptr;
-  fWaitFor      = 0;
+  fWaitFor = 0;
 }
 
 /***********************************************************************************/
@@ -73,7 +73,7 @@ HardwareTimer::~HardwareTimer() {
 
 BOOL HardwareTimer::Wait() {
   if (fWaitFor < 1) return NO;
-  if (fWaitFor > 1'000'000) return NO;  // max 1000s = 16 minutes
+  if (fWaitFor > 1'000'000) return NO; // max 1000s = 16 minutes
 
   volatile UInt64* timer = (volatile UInt64*) (fDigitalTimer + kHPETCounterRegValue);
 

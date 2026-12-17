@@ -12,24 +12,28 @@
 #define PCI_BAR_PREFETCH (0x08)
 #define PCI_ENABLE_BIT (0x80000000)
 
-static Ne::Kernel::UInt NE_PCIReadRaw(Ne::Kernel::UInt bar, Ne::Kernel::UShort bus, Ne::Kernel::UShort dev,
-                                  Ne::Kernel::UShort fun) {
-  Ne::Kernel::UInt target = PCI_ENABLE_BIT | ((Ne::Kernel::UInt) bus << 16) | ((Ne::Kernel::UInt) dev << 11) |
-                        ((Ne::Kernel::UInt) fun << 8) | (bar & 0xFC);
+static Ne::Kernel::UInt NE_PCIReadRaw(Ne::Kernel::UInt bar, Ne::Kernel::UShort bus,
+                                      Ne::Kernel::UShort dev, Ne::Kernel::UShort fun) {
+  Ne::Kernel::UInt target = PCI_ENABLE_BIT | ((Ne::Kernel::UInt) bus << 16) |
+                            ((Ne::Kernel::UInt) dev << 11) | ((Ne::Kernel::UInt) fun << 8) |
+                            (bar & 0xFC);
 
-  Ne::Kernel::HAL::rt_out32((Ne::Kernel::UShort) Ne::Kernel::PCI::PciConfigKind::ConfigAddress, target);
+  Ne::Kernel::HAL::rt_out32((Ne::Kernel::UShort) Ne::Kernel::PCI::PciConfigKind::ConfigAddress,
+                            target);
 
   Ne::Kernel::HAL::rt_wait_400ns();
 
   return Ne::Kernel::HAL::rt_in32((Ne::Kernel::UShort) Ne::Kernel::PCI::PciConfigKind::ConfigData);
 }
 
-static Ne::Kernel::Void NE_PCISetCfgTarget(Ne::Kernel::UInt bar, Ne::Kernel::UShort bus, Ne::Kernel::UShort dev,
-                                       Ne::Kernel::UShort fun) {
-  Ne::Kernel::UInt target = 0x80000000 | ((Ne::Kernel::UInt) bus << 16) | ((Ne::Kernel::UInt) dev << 11) |
-                        ((Ne::Kernel::UInt) fun << 8) | (bar & 0xFC);
+static Ne::Kernel::Void NE_PCISetCfgTarget(Ne::Kernel::UInt bar, Ne::Kernel::UShort bus,
+                                           Ne::Kernel::UShort dev, Ne::Kernel::UShort fun) {
+  Ne::Kernel::UInt target = 0x80000000 | ((Ne::Kernel::UInt) bus << 16) |
+                            ((Ne::Kernel::UInt) dev << 11) | ((Ne::Kernel::UInt) fun << 8) |
+                            (bar & 0xFC);
 
-  Ne::Kernel::HAL::rt_out32((Ne::Kernel::UShort) Ne::Kernel::PCI::PciConfigKind::ConfigAddress, target);
+  Ne::Kernel::HAL::rt_out32((Ne::Kernel::UShort) Ne::Kernel::PCI::PciConfigKind::ConfigAddress,
+                            target);
 
   Ne::Kernel::HAL::rt_wait_400ns();
 }
@@ -106,14 +110,14 @@ UChar Device::HeaderType() {
 
 void Device::EnableMmio() {
   UInt32 command = Read(0x04, sizeof(UInt32));
-  command |= (1 << 1);  // Memory Space Enable (bit 1)
+  command |= (1 << 1); // Memory Space Enable (bit 1)
 
   Write(0x04, command, sizeof(UInt32));
 }
 
 void Device::BecomeBusMaster() {
   UInt32 command = Read(0x04, sizeof(UInt32));
-  command |= (1 << 2);  // Bus Master Enable (bit 2)
+  command |= (1 << 2); // Bus Master Enable (bit 2)
   Write(0x04, command, sizeof(UInt32));
 }
 
@@ -138,4 +142,4 @@ UShort Device::Vendor() {
 Device::operator bool() {
   return this->VendorId() != (UShort) PciConfigKind::Invalid;
 }
-}  // namespace Ne::Kernel::PCI
+} // namespace Ne::Kernel::PCI

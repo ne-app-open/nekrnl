@@ -16,4 +16,4 @@
 #define bk_msb(X) X = -(mp_lsb(X)) & X
 #define bk_look_for_bit(X, O) (1 << O) | X
 
-#endif  // ifndef __BITMANIP_H__
+#endif // ifndef __BITMANIP_H__

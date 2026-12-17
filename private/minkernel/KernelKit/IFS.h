@@ -24,6 +24,6 @@ Int32 fs_ifs_read(IMountpoint* mnt, DriveTrait& drvTrait, Int32 drvIndex);
 /// @return Status code
 Int32 fs_ifs_write(IMountpoint* mnt, DriveTrait& drvTrait, Int32 drvIndex);
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

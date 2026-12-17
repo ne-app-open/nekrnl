@@ -16,11 +16,13 @@ using namespace ::Ne::Kernel;
 STATIC ATTRIBUTE(unused)
 Int32  kHalCDFSInstalled = NO;
 
-IMPORT_C Int32 _HalIsCdfsDrvInstalled(Void) { return kHalCDFSInstalled == YES; }
+IMPORT_C Int32 _HalIsCdfsDrvInstalled(Void) {
+  return kHalCDFSInstalled == YES;
+}
 
 IMPORT_C Int32 _HalCdfsDrvInstall(Void) {
   if (kHalCDFSInstalled) return NO;
-  
+
   kHalCDFSInstalled = YES;
 
   return kHalCDFSInstalled == YES;

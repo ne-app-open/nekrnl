@@ -11,7 +11,7 @@
 
 namespace Boot {
 class BootDeviceATA final : public Device {
- public:
+public:
   enum {
     kPrimary   = ATA_PRIMARY_IO,
     kSecondary = ATA_SECONDARY_IO,
@@ -20,7 +20,9 @@ class BootDeviceATA final : public Device {
   explicit BootDeviceATA();
   ~BootDeviceATA() = default;
 
-  enum { kSectorSize = kATASectorSize };
+  enum {
+    kSectorSize = kATASectorSize
+  };
 
   struct ATATrait final : public Device::Trait {
     UInt16  mBus{kPrimary};
@@ -30,7 +32,7 @@ class BootDeviceATA final : public Device {
     operator bool() { return !mErr; }
   };
 
- public:
+public:
   operator bool();
 
   SizeT GetSectorsCount();
@@ -41,9 +43,9 @@ class BootDeviceATA final : public Device {
 
   ATATrait& Leak() override;
 
- private:
+private:
   ATATrait mTrait;
 };
-}  // namespace Boot
+} // namespace Boot
 
 #endif

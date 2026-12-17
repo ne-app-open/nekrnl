@@ -20,10 +20,11 @@
 // Makes the compiler shut up.
 #ifndef kMachineModel
 #define kMachineModel "OS"
-#endif  // !kMachineModel
+#endif // !kMachineModel
 
 EXTERN_C Int32 SysChkModuleMain(Ne::Kernel::HEL::BootInfoHeader* handover) {
-  ::fw_init_efi(static_cast<EfiSystemTable*>(handover->f_FirmwareCustomTables[Ne::Kernel::HEL::kHandoverTableST]));
+  ::fw_init_efi(static_cast<EfiSystemTable*>(
+      handover->f_FirmwareCustomTables[Ne::Kernel::HEL::kHandoverTableST]));
 
 #if defined(__ATA_PIO__)
   Boot::BDiskFormatFactory<Boot::BootDeviceATA> partition_factory;

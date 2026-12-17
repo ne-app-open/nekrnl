@@ -22,12 +22,11 @@ typedef Boolean* LockPtr;
 
 /// @brief Locking delegate class, hangs until limit.
 /// @tparam N the amount of cycles to wait.
-template <SizeT N>
-class LockDelegate final {
- public:
+template <SizeT N> class LockDelegate final {
+public:
   LockDelegate() = delete;
 
- public:
+public:
   explicit LockDelegate(LockPtr expr) {
     auto spin = 0U;
 
@@ -52,9 +51,9 @@ class LockDelegate final {
 
   Bool HasTimedOut() { return fLockStatus[kLockTimedOut] != kLockTimedOut; }
 
- private:
+private:
   Atom<UInt> fLockStatus;
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

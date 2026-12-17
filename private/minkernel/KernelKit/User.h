@@ -29,6 +29,7 @@
 #define kRootUserName "NE.APP/MGMT/root"
 #define kGuestUserName "NE.APP/GUEST/guest"
 #define kRecoveryUserName "NE.APP/GUEST/recov"
+#define kStdUserName "NE.APP/STD/user"
 
 #define kUsersDir "/users/"
 
@@ -40,12 +41,12 @@ namespace Ne::Kernel {
 class User;
 
 enum struct UserRingKind : Int32 {
-  kRingInvalid   = 0,
-  kRingStdUser   = 444,
-  kRingSuperUser = 666,
-  kRingGuestUser = 777,
+  kRingInvalid      = 0,
+  kRingStdUser      = 444,
+  kRingSuperUser    = 666,
+  kRingGuestUser    = 777,
   kRingRecoveryUser = 888,
-  kRingCount     = 3,
+  kRingCount        = 3,
 };
 
 using UserPublicKey     = Char8*;
@@ -53,7 +54,7 @@ using UserPublicKeyType = Char8;
 
 /// @brief System User class.
 class User final {
- public:
+public:
   User() = delete;
 
   User(const Int32& sel, const Char* username);
@@ -61,14 +62,14 @@ class User final {
 
   ~User();
 
- public:
+public:
   NE_COPY_DEFAULT(User)
 
- public:
+public:
   bool operator==(const User& lhs);
   bool operator!=(const User& lhs);
 
- public:
+public:
   /// @brief Get software ring
   const UserRingKind& Ring();
 
@@ -91,16 +92,15 @@ class User final {
   /// @param password the password to check.
   Bool Login(const UserPublicKey password);
 
-  /// @brief Returns whether the user is an adult or not. 
+  /// @brief Returns whether the user is an adult or not.
   Bool IsAdult();
   Void Adult(const Bool& adult);
 
- private:
+private:
   UserRingKind mUserRing{UserRingKind::kRingStdUser};
   Char         mUserName[kMaxUserNameLen] = {0};
   UInt64       mUserFNV{0UL};
   Bool         mUserIsAdult{YES};
-
 };
 
 /// \brief Alias for user ptr.
@@ -125,6 +125,10 @@ inline UserPtr kDLLUser = nullptr;
 /// @param recovery make a recovery user when asked to.
 Void user_init_std(const Bool& recovery);
 
-}  // namespace Ne::Kernel
+/// @brief Downgrades kCurrentUser from the root user once boot is done.
+/// @note the new user is a std user, or a recovery user when booted in recovery mode.
+Void user_end_boot(Void);
+
+} // namespace Ne::Kernel
 
 #endif /* ifndef KERNELKIT_USERMGR_USER_H */

@@ -42,7 +42,7 @@ EXTERN_C int strcmp(const char* whatToCheck, const char* whatToCheckRight);
 #include <string.h>
 #endif
 
-#endif  // __BOOTZ__
+#endif // __BOOTZ__
 
 #define SetMem(dst, c, sz) memset(dst, c, sz)
 #define MoveMem(dst, src, sz) memcpy(dst, src, sz)

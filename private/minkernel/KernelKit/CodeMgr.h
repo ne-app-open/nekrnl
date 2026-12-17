@@ -42,6 +42,6 @@ BOOL rtl_create_kernel_task(KernelTask& main, const KID& kid);
 /// @return The team's process id.
 ProcessID rtl_create_user_process(rtl_start_kind main, const Char* process_name);
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

@@ -48,13 +48,13 @@ struct HEFS_INDEX_NODE_DIRECTORY;
 struct HEFS_JOURNAL_NODE;
 
 enum : UInt8 {
-  kOpenHeFSHardDrive         = 0xC0,  // Hard Drive
-  kOpenHeFSSolidStateDrive   = 0xC1,  // Solid State Drive
-  kOpenHeFSOpticalDrive      = 0x0C,  // Blu-Ray/DVD
-  kOpenHeFSMassStorageDevice = 0xCC,  // USB
-  kOpenHeFSScsiDrive         = 0xC4,  // SCSI Hard Drive
+  kOpenHeFSHardDrive         = 0xC0, // Hard Drive
+  kOpenHeFSSolidStateDrive   = 0xC1, // Solid State Drive
+  kOpenHeFSOpticalDrive      = 0x0C, // Blu-Ray/DVD
+  kOpenHeFSMassStorageDevice = 0xCC, // USB
+  kOpenHeFSScsiDrive         = 0xC4, // SCSI Hard Drive
   kOpenHeFSFlashDrive        = 0xC6,
-  kOpenHeFSUnknown           = 0xFF,  // Unknown device.
+  kOpenHeFSUnknown           = 0xFF, // Unknown device.
   kOpenHeFSDriveCount        = 8,
 };
 
@@ -113,29 +113,29 @@ typedef UInt64 ATime;
 /// @details Acts like a superblock, it contains the information about the filesystem.
 /// @note The boot node is the first block of the filesystem.
 struct PACKED HEFS_BOOT_NODE final {
-  Char     fMagic[kOpenHeFSMagicLen];       /// @brief Magic number of the filesystem.
-  Utf8Char fVolName[kOpenHeFSPartNameLen];  /// @brief Volume name.
-  UInt32   fVersion;                        /// @brief Version of the filesystem.
-  UInt64   fBadSectors;                     /// @brief Number of bad sectors in the filesystem.
-  UInt64   fSectorCount;                    /// @brief Number of sectors in the filesystem.
-  UInt64   fSectorSize;                     /// @brief Size of the sector.
-  UInt32   fChecksum;                       /// @brief Checksum of the boot node.
-  UInt8    fDiskKind;  /// @brief Kind of the drive. (Hard Drive, Solid State Drive, Optical
-                       /// Drive, etc).
-  UInt8  fEncoding;    /// @brief Encoding of the filesystem. (UTF-8, UTF-16, etc).
-  UInt64 fStartIND;    /// @brief Start of the INode directory tree.
-  UInt64 fEndIND;      /// @brief End of the INode directory tree.
-  UInt64 fINDCount;    /// @brief Number of leafs in the INode tree.
-  UInt64 fDiskSize;    /// @brief Size of the disk. (Could be a virtual size, that is not the
-                       /// real size of the disk.)
-  UInt16 fDiskStatus;  /// @brief Status of the disk. (locked, unlocked, error, invalid).
-  UInt16 fDiskFlags;   /// @brief Flags of the disk. (read-only, read-write, etc).
-  UInt16 fVID;  /// @brief Virtual Identification Number within an EPM disk. (0xFFFF if not used).
-  UInt64 fStartIN;     /// @brief Start INodes range
-  UInt64 fEndIN;       /// @brief End INodes range
-  UInt64 fStartBlock;  /// @brief Start Blocks range
-  UInt64 fEndBlock;    /// @brief End Blocks range
-  UInt64 fJournalLBA;  /// @brief Boot Node's COW journal LBA.
+  Char     fMagic[kOpenHeFSMagicLen];      /// @brief Magic number of the filesystem.
+  Utf8Char fVolName[kOpenHeFSPartNameLen]; /// @brief Volume name.
+  UInt32   fVersion;                       /// @brief Version of the filesystem.
+  UInt64   fBadSectors;                    /// @brief Number of bad sectors in the filesystem.
+  UInt64   fSectorCount;                   /// @brief Number of sectors in the filesystem.
+  UInt64   fSectorSize;                    /// @brief Size of the sector.
+  UInt32   fChecksum;                      /// @brief Checksum of the boot node.
+  UInt8    fDiskKind; /// @brief Kind of the drive. (Hard Drive, Solid State Drive, Optical
+                      /// Drive, etc).
+  UInt8  fEncoding;   /// @brief Encoding of the filesystem. (UTF-8, UTF-16, etc).
+  UInt64 fStartIND;   /// @brief Start of the INode directory tree.
+  UInt64 fEndIND;     /// @brief End of the INode directory tree.
+  UInt64 fINDCount;   /// @brief Number of leafs in the INode tree.
+  UInt64 fDiskSize;   /// @brief Size of the disk. (Could be a virtual size, that is not the
+                      /// real size of the disk.)
+  UInt16 fDiskStatus; /// @brief Status of the disk. (locked, unlocked, error, invalid).
+  UInt16 fDiskFlags;  /// @brief Flags of the disk. (read-only, read-write, etc).
+  UInt16 fVID; /// @brief Virtual Identification Number within an EPM disk. (0xFFFF if not used).
+  UInt64 fStartIN;    /// @brief Start INodes range
+  UInt64 fEndIN;      /// @brief End INodes range
+  UInt64 fStartBlock; /// @brief Start Blocks range
+  UInt64 fEndBlock;   /// @brief End Blocks range
+  UInt64 fJournalLBA; /// @brief Boot Node's COW journal LBA.
   Char   fPad[264];
 };
 
@@ -171,19 +171,19 @@ enum HeFSJournalKind : UInt8 {
 /// @note The index node is a special type of INode that contains the file information.
 /// @note The index node is used to store the file information of a file.
 struct PACKED HEFS_INDEX_NODE final {
-  UInt64 fHashPath;  /// @brief File name.
-  UInt32 fFlags;     /// @brief File flags.
-  UInt16 fKind;      /// @brief File kind. (Regular, Directory, Block, Character, FIFO, Socket,
-                     /// Symbolic Link, Unknown).
-  UInt32 fSize;      /// @brief File size.
-  UInt32 fChecksum;  /// @brief Checksum.
+  UInt64 fHashPath; /// @brief File name.
+  UInt32 fFlags;    /// @brief File flags.
+  UInt16 fKind;     /// @brief File kind. (Regular, Directory, Block, Character, FIFO, Socket,
+                    /// Symbolic Link, Unknown).
+  UInt32 fSize;     /// @brief File size.
+  UInt32 fChecksum; /// @brief Checksum.
 
-  Boolean fSymLink;  /// @brief Is this a symbolic link? (if yes, the fName is the path to
-                     /// the file and blocklinkstart and end contains it's inodes.)
+  Boolean fSymLink; /// @brief Is this a symbolic link? (if yes, the fName is the path to
+                    /// the file and blocklinkstart and end contains it's inodes.)
 
-  ATime  fCreated, fAccessed, fModified, fDeleted;  /// @brief File timestamps.
-  UInt32 fUID, fGID;                                /// @brief User ID and Group ID of the file.
-  UInt32 fMode;  /// @brief File mode. (read, write, execute, etc).
+  ATime  fCreated, fAccessed, fModified, fDeleted; /// @brief File timestamps.
+  UInt32 fUID, fGID;                               /// @brief User ID and Group ID of the file.
+  UInt32 fMode; /// @brief File mode. (read, write, execute, etc).
 
   /// @brief Extents system by using blocks
   /// @details Using an offset to ask fBase, and fLength to compute each slice's length.
@@ -204,30 +204,30 @@ enum {
 /// @details This structure is used to store the directory information of a file.
 /// @note The directory node is a special type of INode that contains the directory entries.
 struct PACKED HEFS_INDEX_NODE_DIRECTORY final {
-  UInt64 fHashPath;  /// @brief Directory path as FNV hash.
+  UInt64 fHashPath; /// @brief Directory path as FNV hash.
 
-  UInt32 fFlags;       /// @brief File flags.
-  UInt16 fReserved;    /// @note Reserved for future use.
-  UInt32 fEntryCount;  /// @brief Entry Count of this directory inode.
-  UInt32 fChecksum;    /// @brief Checksum of the file, index node checksum.
+  UInt32 fFlags;      /// @brief File flags.
+  UInt16 fReserved;   /// @note Reserved for future use.
+  UInt32 fEntryCount; /// @brief Entry Count of this directory inode.
+  UInt32 fChecksum;   /// @brief Checksum of the file, index node checksum.
 
   ATime fCreated, fAccessed, fModified,
-      fDeleted;       /// @brief File timestamps and allocation status.
-  UInt32 fUID, fGID;  /// @brief User ID and Group ID of the file.
-  UInt32 fMode;       /// @brief File mode. (read, write, execute, etc).
+      fDeleted;      /// @brief File timestamps and allocation status.
+  UInt32 fUID, fGID; /// @brief User ID and Group ID of the file.
+  UInt32 fMode;      /// @brief File mode. (read, write, execute, etc).
 
   /// @note These slices are organized as:
   /// [0] = OFFSET
   /// [1] = SIZE
   /// @note Thus the += 2 when iterating over them.
-  UInt64 fINSlices[kOpenHeFSSliceCount];  /// @brief Start of the index node.
+  UInt64 fINSlices[kOpenHeFSSliceCount]; /// @brief Start of the index node.
 
-  UInt8 fColor;                         /// @brief Color of the node. (Red or Black).
-  Lba   fNext, fPrev, fChild, fParent;  /// @brief Red-black tree pointers.
+  UInt8 fColor;                        /// @brief Color of the node. (Red or Black).
+  Lba   fNext, fPrev, fChild, fParent; /// @brief Red-black tree pointers.
 
   Char fPad[285];
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 namespace Ne::Kernel::Detail {
 /// @brief OpenHeFS get year from ATime.
@@ -278,122 +278,122 @@ inline constexpr UInt32 kOpenHeFSBaseMinute = 0;
 
 inline const Char* hefs_status_to_string(UInt16 status) {
   switch (status) {
-    case kOpenHeFSStatusUnlocked:
-      return "Unlocked";
-    case kOpenHeFSStatusLocked:
-      return "Locked";
-    case kOpenHeFSStatusError:
-      return "Error";
-    case kOpenHeFSStatusInvalid:
-      return "Invalid";
-    default:
-      return "Unknown";
+  case kOpenHeFSStatusUnlocked:
+    return "Unlocked";
+  case kOpenHeFSStatusLocked:
+    return "Locked";
+  case kOpenHeFSStatusError:
+    return "Error";
+  case kOpenHeFSStatusInvalid:
+    return "Invalid";
+  default:
+    return "Unknown";
   }
 }
 
 inline const Char* hefs_drive_kind_to_string(UInt8 kind) {
   switch (kind) {
-    case kOpenHeFSHardDrive:
-      return "Hard Drive";
-    case kOpenHeFSSolidStateDrive:
-      return "Solid State Drive";
-    case kOpenHeFSOpticalDrive:
-      return "Optical Drive";
-    case kOpenHeFSMassStorageDevice:
-      return "Mass Storage Device";
-    case kOpenHeFSScsiDrive:
-      return "SCSI/SAS Drive";
-    case kOpenHeFSFlashDrive:
-      return "Flash Drive";
-    case kOpenHeFSUnknown:
-    default:
-      return "Unknown";
+  case kOpenHeFSHardDrive:
+    return "Hard Drive";
+  case kOpenHeFSSolidStateDrive:
+    return "Solid State Drive";
+  case kOpenHeFSOpticalDrive:
+    return "Optical Drive";
+  case kOpenHeFSMassStorageDevice:
+    return "Mass Storage Device";
+  case kOpenHeFSScsiDrive:
+    return "SCSI/SAS Drive";
+  case kOpenHeFSFlashDrive:
+    return "Flash Drive";
+  case kOpenHeFSUnknown:
+  default:
+    return "Unknown";
   }
 }
 
 inline const Char* hefs_encoding_to_string(UInt8 encoding) {
   switch (encoding) {
-    case kOpenHeFSEncodingFlagsUTF8:
-      return "UTF-8";
-    case kOpenHeFSEncodingFlagsUTF16:
-      return "UTF-16";
-    case kOpenHeFSEncodingFlagsUTF32:
-      return "UTF-32";
-    case kOpenHeFSEncodingFlagsUTF16BE:
-      return "UTF-16BE";
-    case kOpenHeFSEncodingFlagsUTF16LE:
-      return "UTF-16LE";
-    case kOpenHeFSEncodingFlagsUTF32BE:
-      return "UTF-32BE";
-    case kOpenHeFSEncodingFlagsUTF32LE:
-      return "UTF-32LE";
-    case kOpenHeFSEncodingFlagsUTF8BE:
-      return "UTF-8BE";
-    case kOpenHeFSEncodingFlagsUTF8LE:
-      return "UTF-8LE";
-    default:
-      return "Unknown";
+  case kOpenHeFSEncodingFlagsUTF8:
+    return "UTF-8";
+  case kOpenHeFSEncodingFlagsUTF16:
+    return "UTF-16";
+  case kOpenHeFSEncodingFlagsUTF32:
+    return "UTF-32";
+  case kOpenHeFSEncodingFlagsUTF16BE:
+    return "UTF-16BE";
+  case kOpenHeFSEncodingFlagsUTF16LE:
+    return "UTF-16LE";
+  case kOpenHeFSEncodingFlagsUTF32BE:
+    return "UTF-32BE";
+  case kOpenHeFSEncodingFlagsUTF32LE:
+    return "UTF-32LE";
+  case kOpenHeFSEncodingFlagsUTF8BE:
+    return "UTF-8BE";
+  case kOpenHeFSEncodingFlagsUTF8LE:
+    return "UTF-8LE";
+  default:
+    return "Unknown";
   }
 }
 
 inline const Char* hefs_file_kind_to_string(UInt16 kind) {
   switch (kind) {
-    case kOpenHeFSFileKindRegular:
-      return "Regular File";
-    case kOpenHeFSFileKindDirectory:
-      return "Directory";
-    case kOpenHeFSFileKindBlock:
-      return "Block Device";
-    case kOpenHeFSFileKindCharacter:
-      return "Character Device";
-    case kOpenHeFSFileKindFIFO:
-      return "FIFO";
-    case kOpenHeFSFileKindSocket:
-      return "Socket";
-    case kOpenHeFSFileKindSymbolicLink:
-      return "Symbolic Link";
-    case kOpenHeFSFileKindUnknown:
-    default:
-      return "Unknown";
+  case kOpenHeFSFileKindRegular:
+    return "Regular File";
+  case kOpenHeFSFileKindDirectory:
+    return "Directory";
+  case kOpenHeFSFileKindBlock:
+    return "Block Device";
+  case kOpenHeFSFileKindCharacter:
+    return "Character Device";
+  case kOpenHeFSFileKindFIFO:
+    return "FIFO";
+  case kOpenHeFSFileKindSocket:
+    return "Socket";
+  case kOpenHeFSFileKindSymbolicLink:
+    return "Symbolic Link";
+  case kOpenHeFSFileKindUnknown:
+  default:
+    return "Unknown";
   }
 }
 
 inline const Char* hefs_file_flags_to_string(UInt32 flags) {
   switch (flags) {
-    case kOpenHeFSFlagsNone:
-      return "No Flags";
-    case kOpenHeFSFlagsReadOnly:
-      return "Read Only";
-    case kOpenHeFSFlagsHidden:
-      return "Hidden";
-    case kOpenHeFSFlagsSystem:
-      return "System";
-    case kOpenHeFSFlagsArchive:
-      return "Archive";
-    case kOpenHeFSFlagsDevice:
-      return "Device";
-    default:
-      return "Unknown";
+  case kOpenHeFSFlagsNone:
+    return "No Flags";
+  case kOpenHeFSFlagsReadOnly:
+    return "Read Only";
+  case kOpenHeFSFlagsHidden:
+    return "Hidden";
+  case kOpenHeFSFlagsSystem:
+    return "System";
+  case kOpenHeFSFlagsArchive:
+    return "Archive";
+  case kOpenHeFSFlagsDevice:
+    return "Device";
+  default:
+    return "Unknown";
   }
 }
-}  // namespace Ne::Kernel::Detail
+} // namespace Ne::Kernel::Detail
 
 namespace Ne::Kernel {
 /// @brief OpenHeFS filesystem parser class.
 /// @details This class is used to parse the OpenHeFS filesystem.
 class HeFileSystemParser final {
- public:
+public:
   HeFileSystemParser()  = default;
   ~HeFileSystemParser() = default;
 
- public:
+public:
   HeFileSystemParser(const HeFileSystemParser&)            = delete;
   HeFileSystemParser& operator=(const HeFileSystemParser&) = delete;
 
   HeFileSystemParser(HeFileSystemParser&&)            = delete;
   HeFileSystemParser& operator=(HeFileSystemParser&&) = delete;
 
- public:
+public:
   /// @brief Make a EPM+OpenHeFS drive out of the disk.
   /// @param drive The drive to write on.
   /// @return If it was sucessful, see err_local_get().
@@ -419,7 +419,7 @@ class HeFileSystemParser final {
   _Output Bool INodeExists(_Input DriveTrait* drive, const Utf8Char* dir, const Utf8Char* name,
                            const UInt8 kind);
 
- private:
+private:
   _Output Bool INodeCtlManip(_Input DriveTrait* drive, _Input const Int32 flags,
                              const Utf8Char* dir, const Utf8Char* name, const BOOL delete_or_create,
                              const UInt8 kind);
@@ -433,7 +433,7 @@ namespace OpenHeFS {
   /// @brief Initialize OpenHeFS inside the main disk.
   /// @return Whether it successfuly formated it or not.
   Boolean fs_init_openhefs(Void);
-}  // namespace OpenHeFS
-}  // namespace Ne::Kernel
+} // namespace OpenHeFS
+} // namespace Ne::Kernel
 
 #endif

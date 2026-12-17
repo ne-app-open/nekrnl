@@ -10,22 +10,20 @@
 #include <SystemKit/System.h>
 
 namespace CF {
-template <class T>
-class CFRef;
+template <class T> class CFRef;
 
 /// ================================================================================
 /// @brief CFRef class for reference counting.
 /// ================================================================================
-template <class T>
-class CFRef _FINAL CF_OBJECT {
- public:
+template <class T> class CFRef _FINAL CF_OBJECT {
+public:
   CFRef() = default;
 
   ~CFRef() {
     if (MmGetHeapFlags(fClass) != -1) delete fClass;
   }
 
- public:
+public:
   CFRef(T* cls) : fClass(cls) {}
 
   CFRef(T cls) : fClass(&cls) {}
@@ -37,7 +35,7 @@ class CFRef _FINAL CF_OBJECT {
     return *this;
   }
 
- public:
+public:
   T operator->() const {
     MUST_PASS(*fClass);
     return *fClass;
@@ -54,16 +52,15 @@ class CFRef _FINAL CF_OBJECT {
 
   operator bool() { return fClass; }
 
- private:
+private:
   T* fClass{nullptr};
 };
 
 /// ================================================================================
 /// @brief CFNonNullRef class for non-null reference counting.
 /// ================================================================================
-template <typename T>
-class CFNonNullRef final CF_OBJECT {
- public:
+template <typename T> class CFNonNullRef final CF_OBJECT {
+public:
   CFNonNullRef()        = delete;
   CFNonNullRef(nullPtr) = delete;
 
@@ -78,9 +75,9 @@ class CFNonNullRef final CF_OBJECT {
   CFNonNullRef& operator=(const CFNonNullRef<T>& ref) = default;
   CFNonNullRef(const CFNonNullRef<T>& ref)            = default;
 
- private:
+private:
   CFRef<T> fRef{nullptr};
 };
-}  // namespace CF
+} // namespace CF
 
 #endif

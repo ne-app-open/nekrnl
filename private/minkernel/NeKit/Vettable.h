@@ -20,6 +20,6 @@ concept IsVettable = requires(Type) { (Type::kVettable); };
 
 template <class Type>
 concept IsUnVettable = requires(Type) { (Type::kUnvettable); };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // !__NE_KIT_VETTABLE_H__
+#endif // !__NE_KIT_VETTABLE_H__

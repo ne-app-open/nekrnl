@@ -75,7 +75,7 @@ HAL::StackFramePtr HardwareThread::StackFrame() {
 /// @brief Enables the busy field.
 /***********************************************************************************/
 
-Void HardwareThread::Busy(Bool busy) {
+Void HardwareThread::Busy(const Bool& busy) {
   this->fBusy = busy;
 }
 
@@ -91,7 +91,7 @@ HardwareThread::operator bool() {
 /// @brief Wakeup the processor.
 /***********************************************************************************/
 
-Void HardwareThread::Wake(const bool wakeup) {
+Void HardwareThread::Wake(const Bool& wakeup) {
   this->fWakeup = wakeup;
 }
 
@@ -121,7 +121,7 @@ Bool HardwareThread::Switch(HAL::StackFramePtr frame) {
   while (!flg.test_and_set(std::memory_order_acquire));
 
   this->fStack = frame;
-  auto ret = mp_register_task(this->fStack, this->fID);
+  auto ret     = mp_register_task(this->fStack, this->fID);
 
   flg.clear(std::memory_order_release);
 
@@ -211,4 +211,4 @@ bool HardwareThreadScheduler::operator!() {
 SizeT HardwareThreadScheduler::Capacity() {
   return this->fThreadList.Count();
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

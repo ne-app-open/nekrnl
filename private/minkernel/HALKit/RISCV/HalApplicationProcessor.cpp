@@ -15,7 +15,7 @@ namespace Detail {
     while (YES);
   }
 
-}  // namespace Detail
+} // namespace Detail
 
 /// @brief wakes up thread.
 /// wakes up thread from hang.
@@ -35,4 +35,4 @@ void mp_hang_thread(HAL::StackFramePtr stack) {
                      reinterpret_cast<VoidPtr>(Ne::Kernel::Detail::mp_hang_fn));
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

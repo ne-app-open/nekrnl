@@ -30,7 +30,7 @@
 // ================================================================= //
 
 namespace Ne::Kernel {
-  
+
 struct HAL_HARDWARE_THREAD final {
   HAL::StackFramePtr mFramePtr;
   ProcessID          mThreadID{0};
@@ -80,15 +80,15 @@ namespace Detail {
       (Void)(kout << "SMP: AP: " << hex_number(interrupt) << kendl);
 
       switch (interrupt) {
-        case kInterruptScheduler: {
-          ke_dma_write<UInt32>(GICC_BASE, GICC_EOIR, interrupt_id);
-          UserProcessHelper::StartScheduling();
-          break;
-        }
-        default: {
-          ke_dma_write<UInt32>(GICC_BASE, GICC_EOIR, interrupt_id);
-          break;
-        }
+      case kInterruptScheduler: {
+        ke_dma_write<UInt32>(GICC_BASE, GICC_EOIR, interrupt_id);
+        UserProcessHelper::StartScheduling();
+        break;
+      }
+      default: {
+        ke_dma_write<UInt32>(GICC_BASE, GICC_EOIR, interrupt_id);
+        break;
+      }
       }
 
       return YES;
@@ -96,7 +96,7 @@ namespace Detail {
 
     return NO;
   }
-}  // namespace Detail
+} // namespace Detail
 
 /***********************************************************************************/
 /// @brief Get current stack frame for a thread.
@@ -138,4 +138,4 @@ Void mp_init_cores(Void) {
   }
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

@@ -13,9 +13,13 @@ using namespace System;
 
 IMPORT_C Void _rtl_assert(Bool expr, const Char* origin) {
 #ifndef _NDEBUG
-  if (!expr) {
-    PrintOut(nullptr, "Assertion failed: %s\r", origin ? origin : "");
+  if (!expr && origin && *origin == 0) {
+    nesys_syscall_arg_1(SYSCALL_HASH("_rtl_debug_break"));
+  } else if (!expr) {
+    PrintOut(nullptr, "[ SYSTEM ] Assertion Failed: %s\r", origin ? origin : "");
     nesys_syscall_arg_1(SYSCALL_HASH("_rtl_debug_break"));
   }
 #endif
 }
+
+// EOF

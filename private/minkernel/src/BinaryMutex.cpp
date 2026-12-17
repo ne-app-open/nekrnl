@@ -35,7 +35,7 @@ Bool BinaryMutex::Lock(BinaryMutex::LockedPtr process) {
       fOwnerOriginalAffinity    = fLockingProcess->Affinity;
       fLockingProcess->Affinity = process->Affinity;
     }
-    return No;  // lock not acquired, but owner boosted
+    return No; // lock not acquired, but owner boosted
   }
 
   this->fLockingProcess  = process;
@@ -78,4 +78,4 @@ BOOL BinaryMutex::WaitForProcess(const UInt32& sec) {
 
   return !this->IsLocked();
 }
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel

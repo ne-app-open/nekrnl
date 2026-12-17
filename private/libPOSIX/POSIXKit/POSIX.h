@@ -34,4 +34,4 @@ PTHREAD_UNSAFE IMPORT_C SInt64 _read(SizeT count, SInt32 fd, Void* data, SizeT s
 #define write _write
 #endif
 
-#endif  // LIBPOSIX_POSIXKIT_POSIX_H
+#endif // LIBPOSIX_POSIXKIT_POSIX_H

@@ -21,24 +21,21 @@
 
 namespace Ne::Kernel {
 
-template <typename T>
-class IDevice;
+template <typename T> class IDevice;
 
-template <typename T>
-class IOBuf;
+template <typename T> class IOBuf;
 
 /***********************************************************************************/
 /// @brief Device contract interface, represents an HW device.
 /***********************************************************************************/
-template <typename T>
-class IDevice {
- public:
+template <typename T> class IDevice {
+public:
   IDevice() = default;
 
   IDevice(void (*Out)(IDevice<T>*, T), void (*In)(IDevice<T>*, T)) : fOut(Out), fIn(In) {}
   virtual ~IDevice() = default;
 
- public:
+public:
   using Type      = T;
   using TypeRef   = T&;
   using ConstType = const T&;
@@ -46,7 +43,7 @@ class IDevice {
 
   NE_COPY_DEFAULT(IDevice)
 
- public:
+public:
   virtual IDevice<T>& operator<<(T Data) {
     fOut(this, Data);
     return *this;
@@ -63,7 +60,7 @@ class IDevice {
 
   Bool operator!() { return !fOut || !fIn; }
 
- protected:
+protected:
   Void (*fOut)(IDevice<T>*, T Data) = {nullptr};
   Void (*fIn)(IDevice<T>*, T Data)  = {nullptr};
 };
@@ -72,9 +69,8 @@ class IDevice {
 /// @brief Input Output abstract class.
 /// Used mainly to communicate between OS to hardware.
 ///
-template <typename T>
-class IOBuf final {
- public:
+template <typename T> class IOBuf final {
+public:
   explicit IOBuf(T dma_addr) : fData(dma_addr) {
     // At least pass something valid when instancating this struct.
     MUST_PASS(fData);
@@ -85,18 +81,12 @@ class IOBuf final {
 
   ~IOBuf() = default;
 
- public:
-  template <typename R>
-  R operator->() const {
-    return fData;
-  }
+public:
+  template <typename R> R operator->() const { return fData; }
 
-  template <typename R>
-  R& operator[](Size index) const {
-    return fData[index];
-  }
+  template <typename R> R& operator[](Size index) const { return fData[index]; }
 
- private:
+private:
   T fData;
 };
 
@@ -114,7 +104,7 @@ enum {
   kDeviceTypeMBCI,
   kDeviceTypeATA,
   kDeviceTypeUSB,
-  kDeviceTypeAPM,  // Adv. Pwr. Mgmt.
+  kDeviceTypeAPM, // Adv. Pwr. Mgmt.
   kDeviceTypePCI,
   kDeviceTypeVGA,
   kDeviceTypeGPU,
@@ -123,6 +113,6 @@ enum {
   kDeviceTypeCount = kDeviceTypeIPC - kDeviceTypeIDE + 1,
 };
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

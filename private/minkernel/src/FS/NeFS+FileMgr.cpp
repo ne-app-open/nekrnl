@@ -13,7 +13,7 @@
 /// BUGS: 0
 
 namespace Ne::Kernel {
-  
+
 static inline bool is_valid_nefs_catalog(NodePtr node);
 
 /// @brief C++ constructor
@@ -260,13 +260,13 @@ static inline bool is_valid_nefs_catalog(NodePtr node) {
   if (cat->ForkOrCatalog) return false;
 
   switch (cat->Kind) {
-    case kNeFSCatalogKindFile:
-    case kNeFSCatalogKindDir:
-    case kNeFSCatalogKindAlias:
-    case kNeFSCatalogKindPage:
-      break;
-    default:
-      return false;
+  case kNeFSCatalogKindFile:
+  case kNeFSCatalogKindDir:
+  case kNeFSCatalogKindAlias:
+  case kNeFSCatalogKindPage:
+    break;
+  default:
+    return false;
   }
 
   bool null_found = false;
@@ -282,7 +282,7 @@ static inline bool is_valid_nefs_catalog(NodePtr node) {
   return true;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
-#endif  // ifdef __FSKIT_INCLUDES_NEFS__
-#endif  // ifndef __NE_MINIMAL_OS__
+#endif // ifdef __FSKIT_INCLUDES_NEFS__
+#endif // ifndef __NE_MINIMAL_OS__

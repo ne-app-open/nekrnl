@@ -15,12 +15,12 @@
 #undef TRY
 #endif
 
-#define TRY(X)            \
-  {                       \
-    auto FN__ = X;        \
-    if ((FN__()) == NO) { \
-      MUST_PASS(NO);      \
-    }                     \
+#define TRY(X)                                                                                     \
+  {                                                                                                \
+    auto FN__ = X;                                                                                 \
+    if ((FN__()) == NO) {                                                                          \
+      MUST_PASS(NO);                                                                               \
+    }                                                                                              \
   }
 
 #ifdef __MUST_PASS
@@ -70,6 +70,6 @@ void ke_runtime_check(bool expr, const Char* file, const Char* line);
 /// @brief Stops the system from running when unrecoverable.
 void ke_stop(const Int32& id, const Char* message = nullptr);
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

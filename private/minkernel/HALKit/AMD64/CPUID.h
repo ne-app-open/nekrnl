@@ -79,6 +79,6 @@ enum {
 };
 
 typedef Int64 CPUID;
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

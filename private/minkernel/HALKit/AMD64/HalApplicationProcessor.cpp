@@ -63,9 +63,9 @@ STATIC HAL_HARDWARE_THREAD kHWThread[kCPSProcessLimitPerTeam] = {{}};
 
 /// @brief Multiple APIC Descriptor Table.
 struct HAL_APIC_MADT final SDT_OBJECT {
-  UInt32 Address;  // Madt address
-  UInt32 Flags;    // Madt flags
-  UInt8  List[1];  // Records List
+  UInt32 Address; // Madt address
+  UInt32 Flags;   // Madt flags
+  UInt8  List[1]; // Records List
 };
 
 /// @brief Local APIC Descriptor Table.
@@ -91,7 +91,7 @@ EXTERN_C Void hal_send_ipi_msg(UInt32 target, UInt32 apic_id, UInt8 vector) {
   if (!target) return;
 
   ke_dma_write<UInt32>(target, APIC_ICR_HIGH, apic_id << 24);
-  
+
   const auto vec_val = 0x00000600 | 0x00004000 | 0x00000000 | vector;
   MUST_PASS(vec_val > 0);
 
@@ -176,7 +176,7 @@ Void mp_init_cores(VoidPtr vendor_ptr) {
 
     UInt64 apic_base = ((UInt64) hi << 32) | lo;
 
-    apic_base |= APIC_BASE_MSR_ENABLE;  // Enable APIC.
+    apic_base |= APIC_BASE_MSR_ENABLE; // Enable APIC.
 
     lo = apic_base & 0xFFFFFFFF;
     hi = apic_base >> 32;
@@ -188,7 +188,7 @@ Void mp_init_cores(VoidPtr vendor_ptr) {
     LAPICDmaWrapper controller{(VoidPtr) kApicBaseAddress};
 
     controller.Write(LAPIC_REG_ENABLE, 0);
-    controller.Write(LAPIC_REG_SPURIOUS, 0x1FF);  // Enable bit, spurious interrupt vector register.
+    controller.Write(LAPIC_REG_SPURIOUS, 0x1FF); // Enable bit, spurious interrupt vector register.
     controller.Write(LAPIC_REG_TIMER_DIV, 0b0011);
     controller.Write(LAPIC_REG_TIMER_LVT, 0x20 | (1 << 17));
     controller.Write(LAPIC_REG_TIMER_INITCNT, 1000000);
@@ -215,7 +215,7 @@ Void mp_init_cores(VoidPtr vendor_ptr) {
     }
   }
 }
-}  // namespace Ne::Kernel::HAL
+} // namespace Ne::Kernel::HAL
 
 ///////////////////////////////////////////////////////////////////////////////////////
 

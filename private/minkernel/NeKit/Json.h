@@ -25,9 +25,8 @@ namespace Ne::Kernel {
 /// ================================================================================
 /// @brief JSON Object type.
 /// ================================================================================
-template <typename CharKind = Char>
-class JsonObject final {
- public:
+template <typename CharKind = Char> class JsonObject final {
+public:
   JsonObject() : fUndefined(YES) {
     KBasicString<CharKind> key = KString(kNeJsonMaxLen);
     key += kNeJsonNullValue;
@@ -51,12 +50,12 @@ class JsonObject final {
 
   Bool& IsUndefined() { return fUndefined; }
 
- private:
-  Bool                   fUndefined{YES};  // is this instance undefined?
+private:
+  Bool                   fUndefined{YES}; // is this instance undefined?
   KBasicString<CharKind> fKey;
   KBasicString<CharKind> fValue;
 
- public:
+public:
   /// @brief returns the key of the json
   /// @return the key as string view.
   KBasicString<CharKind>& AsKey() { return fKey; }
@@ -71,8 +70,7 @@ class JsonObject final {
 /// ================================================================================
 /// @brief JsonObject stream reader helper for ASCII.
 /// ================================================================================
-template <typename CharType>
-struct BasicJsonStreamReader final {
+template <typename CharType> struct BasicJsonStreamReader final {
   STATIC JsonObject<CharType> ReadOnce(const CharType* full_array) { return In(full_array); }
 
   STATIC JsonObject<CharType> In(const CharType* full_array) {
@@ -151,6 +149,6 @@ using WideJsonStream  = Stream<BasicJsonStreamReader<WideChar>, JsonObject<WideC
 /// ================================================================================
 using Utf8JsonStream  = Stream<BasicJsonStreamReader<Char8>, JsonObject<Char8>>;
 using Utf16JsonStream = Stream<BasicJsonStreamReader<Char16>, JsonObject<Char16>>;
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

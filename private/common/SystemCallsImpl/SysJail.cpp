@@ -31,26 +31,26 @@ struct JAIL_INFO final {
 struct JAIL final {
   struct JAIL_INFO* fServer;
   struct JAIL_INFO* fClient;
-  Int32            fJailHash;
-  Int32            fParentID;
-  Int64            fACL;
+  Int32             fJailHash;
+  Int32             fParentID;
+  Int64             fACL;
 };
 
 /////////////////////////////////////////////////////////////////////////////////////
 
 STATIC ATTRIBUTE(unused)
-JAIL* kJailExecutables[kNeMaxJailListLen];
+JAIL*  kJailExecutables[kNeMaxJailListLen];
 
 STATIC ATTRIBUTE(unused)
 JAIL*  kJailDLL[kNeMaxJailListLen];
 
-STATIC       ATTRIBUTE(unused)
-JAIL*        kJailHostsExecutables[kNeMaxJailListLen];
+STATIC ATTRIBUTE(unused)
+JAIL*  kJailHostsExecutables[kNeMaxJailListLen];
 
-STATIC       ATTRIBUTE(unused)
-JAIL*        kJailHostsDLL[kNeMaxJailListLen];
+STATIC ATTRIBUTE(unused)
+JAIL*  kJailHostsDLL[kNeMaxJailListLen];
 
-STATIC       ATTRIBUTE(unused)
+STATIC ATTRIBUTE(unused)
 JAIL*  kJailCurrent{nullptr};
 
 IMPORT_C JAIL* _JailGetCurrent(Void) {

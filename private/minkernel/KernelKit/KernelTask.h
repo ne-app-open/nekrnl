@@ -23,7 +23,7 @@ using KID = ProcessID;
 /// @brief Equivalent of a UserProcess, but for kernel tasks.
 /// @author Amlal
 class KernelTask final {
- public:
+public:
   Char               Name[kCPSNameLen] = {"KernelTask"};
   ProcessSubsystem   SubSystem{ProcessSubsystem::kProcessSubsystemKernel};
   HAL::StackFramePtr StackFrame{nullptr};
@@ -40,7 +40,7 @@ class KernelTask final {
 /// @brief Equivalent of UserProcessHelper, but for kernel tasks.
 /// @author Amlal
 class KernelTaskHelper final {
- public:
+public:
   STATIC Bool Start(KernelTask& task_ref, const KID& kid);
   STATIC Bool CanBeStarted(const KernelTask& task_ref);
   STATIC Bool IsValid(const KernelTask& task_ref);
@@ -48,6 +48,6 @@ class KernelTaskHelper final {
   NE_NON_VETTABLE;
 };
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif

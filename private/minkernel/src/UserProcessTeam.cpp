@@ -6,22 +6,34 @@
 #include <KernelKit/UserProcessScheduler.h>
 
 namespace Ne::Kernel {
+namespace Detail {
+  Void compute_team_assignment(UserProcessTeam* self) {
+    if (!self) return;
+    if (self->mCurrentProcess) return; // return until team is inactive
+
+    if (self->mCurrentProcess.Leak().Status != ProcessStatusKind::kFrozen ||
+        self->mCurrentProcess.Leak().Status != ProcessStatusKind::kFinished ||
+        self->mCurrentProcess.Leak().Status != ProcessStatusKind::kKilled)
+      return; // return until team is inactive
+
+    for (SizeT i{}; i < kCPSProcessLimitPerTeam; ++i) {
+      self->mProcessList[i]        = UserProcess{};
+      self->mProcessList[i].Status = ProcessStatusKind::kKilled;
+    }
+
+    self->mCurrentProcess.Leak().Exit(0);
+  }
+} // namespace Detail
 
 UserProcessTeam::UserProcessTeam() {
-  for (SizeT i{}; i < kCPSProcessLimitPerTeam; ++i) {
-    this->mProcessList[i]        = UserProcess{};
-    this->mProcessList[i].PTime  = 0;
-    this->mProcessList[i].RTime  = 0;
-    this->mProcessList[i].UTime  = 0;
-    this->mProcessList[i].STime  = 0;
-    this->mProcessList[i].Status = ProcessStatusKind::kKilled;
+  if constexpr (true) {
+    Detail::compute_team_assignment(this);
+
+    // We dont know our team yet.
+    this->mTeamId = 0UL;
+    // We dont have any running processes.
+    this->mProcessCur = 0UL;
   }
-
-  // We dont know our team yet.
-  this->mTeamId = 0UL;
-
-  // We dont have any running processes.
-  this->mProcessCur = 0UL;
 }
 
 /***********************************************************************************/
@@ -53,6 +65,6 @@ Ref<UserProcess>& UserProcessTeam::AsRef() {
   return this->mCurrentProcess;
 }
 
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 // last rev 05-03-24

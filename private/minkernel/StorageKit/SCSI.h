@@ -12,20 +12,20 @@
 
 namespace Ne::Kernel {
 class SCSIDeviceInterface final NE_DEVICE<IMountpoint*> {
- public:
+public:
   SCSIDeviceInterface(Void (*out)(IDevice*, IMountpoint* out_packet),
                       Void (*in)(IDevice*, IMountpoint* in_packet), Void (*cleanup)(Void));
 
   ~SCSIDeviceInterface() override;
 
- public:
+public:
   NE_COPY_DEFAULT(SCSIDeviceInterface)
 
   const Char* Name() const override;
 
- private:
+private:
   Void (*fCleanup)(Void) = {nullptr};
 };
-}  // namespace Ne::Kernel
+} // namespace Ne::Kernel
 
 #endif
