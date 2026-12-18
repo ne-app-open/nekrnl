@@ -364,7 +364,8 @@ EFI_EXTERN_C EFI_API Int32 BootloaderMain(EfiHandlePtr image_handle, EfiSystemTa
 
       ++prob_cnt;
 
-      ST->RuntimeServices->SetVariable(L"/props/issues_cnt", kEfiGlobalNamespaceVarGUID, 0,
+      /// @note Attributes of 0 delete a UEFI variable: the count must be stored like the others.
+      ST->RuntimeServices->SetVariable(L"/props/issues_cnt", kEfiGlobalNamespaceVarGUID, kVarAttrs,
                                        &sz_prob_cnt, &prob_cnt);
 
       writer.Write("BootZ: OS detection module failed. Check logs.\r\n");
@@ -389,7 +390,7 @@ EFI_EXTERN_C EFI_API Int32 BootloaderMain(EfiHandlePtr image_handle, EfiSystemTa
         osdiag_thread = new Boot::BootThread(reader_osdiag.Blob());
         osdiag_thread->SetName("OS Diag");
 
-        ret = osdetect_thread->Start(kHandoverHeader, NO);
+        ret = osdiag_thread->Start(kHandoverHeader, NO);
 
         if (ret != kEfiOk) {
           Boot::Stop();
