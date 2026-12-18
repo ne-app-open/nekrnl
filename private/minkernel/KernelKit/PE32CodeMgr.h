@@ -15,6 +15,7 @@
 #include <KernelKit/FileMgr.h>
 #include <KernelKit/ILoader.h>
 #include <KernelKit/PE.h>
+#include <KernelKit/PE32Parser.h>
 #include <NeKit/ErrorOr.h>
 #include <NeKit/KString.h>
 
@@ -40,7 +41,8 @@ public:
   ~PE32Loader() override;
 
 public:
-  NE_COPY_DEFAULT(PE32Loader)
+  /// @note The loader may own its blob: copies would free it twice.
+  NE_COPY_DELETE(PE32Loader)
 
 public:
   const Char* Path() override;
@@ -56,9 +58,23 @@ public:
 public:
   BOOL IsLoaded();
 
+  /// @brief Finds a data symbol and how many bytes of its section follow it.
+  ErrorOr<VoidPtr> FindDataSymbol(const Char* name, SizeT& remaining);
+
+  /// @brief Whether the loader frees the blob when destroyed.
+  BOOL OwnsBlob() const { return fOwnsBlob; }
+
+  /// @brief Hands the blob over (to a spawned process): the loader stops freeing it.
+  Void ReleaseBlob() { fOwnsBlob = NO; }
+
+  SizeT BlobSize() const { return fCachedBlobSz; }
+
 private:
   /// @brief Instantiate the image in memory, then map it. Idempotent.
   ErrorOr<VoidPtr> LoadImage();
+
+  /// @brief Validates fCachedBlob as a PE32+ image this build can run; sets fBad otherwise.
+  Void Parse();
 
 private:
 #ifdef __FSKIT_INCLUDES_NEFS__
@@ -74,6 +90,8 @@ private:
   SizeT        fCachedBlobSz{};
   VoidPtr      fImage{};
   BOOL         fBad{};
+  BOOL         fOwnsBlob{};
+  PE_IMAGE     fView{};
 };
 
 enum {

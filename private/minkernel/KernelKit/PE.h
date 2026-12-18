@@ -56,13 +56,19 @@ typedef struct LDR_OPTIONAL_HEADER final {
   Ne::Kernel::UInt32 CheckSum;
   Ne::Kernel::UInt16 Subsystem;
   Ne::Kernel::UInt16 DllCharacteristics;
-  Ne::Kernel::UInt32 SizeOfStackReserve;
-  Ne::Kernel::UInt32 SizeOfStackCommit;
-  Ne::Kernel::UInt32 SizeOfHeapReserve;
-  Ne::Kernel::UInt32 SizeOfHeapCommit;
+  Ne::Kernel::UInt64 SizeOfStackReserve;
+  Ne::Kernel::UInt64 SizeOfStackCommit;
+  Ne::Kernel::UInt64 SizeOfHeapReserve;
+  Ne::Kernel::UInt64 SizeOfHeapCommit;
   Ne::Kernel::UInt32 LoaderFlags;
   Ne::Kernel::UInt32 NumberOfRvaAndSizes;
 } LDR_OPTIONAL_HEADER, *LDR_OPTIONAL_HEADER_PTR;
+
+/// @brief Size of the PE32+ optional header up to its data directories, per the PE specification.
+#define kPeOptionalHeader64Size (112U)
+
+static_assert(sizeof(LDR_OPTIONAL_HEADER) == kPeOptionalHeader64Size,
+              "LDR_OPTIONAL_HEADER must match the PE32+ layout");
 
 typedef struct LDR_SECTION_HEADER final {
   Ne::Kernel::Char   Name[8];

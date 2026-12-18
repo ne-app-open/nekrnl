@@ -3,9 +3,9 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE file)
 // Official repository: https://github.com/ne-app-open/nekrnl
 
-#include <common/SystemCallsImpl/SysCalls.h>
 #include <KernelKit/DriveMgr.h>
 #include <KernelKit/FileMgr.h>
+#include <common/SystemCallsImpl/SysCalls.h>
 
 using namespace ::Ne::Kernel;
 using namespace ::Ne::Kernel::SysCalls;
@@ -19,7 +19,7 @@ using namespace ::Ne::Kernel::SysCalls;
 
 /// @brief Drive A is the main drive, B..D can be mounted by user mode.
 STATIC IMountpoint kSysMountpoint;
-STATIC Bool        kSysMainDriveReady = NO;
+STATIC Bool        kSysMainDriveReady   = NO;
 STATIC Char        kSysDefaultLetter[2] = {'A', 0};
 
 STATIC IFilesystemMgr* sys_fs() {
@@ -184,25 +184,34 @@ SYS_HANDLER(sys_io_dim_file) {
 // Filesystem
 /////////////////////////////////////////////////////////////////////////////////////
 
+/// @brief Frees a node returned only to test success; filesystems hand out heap nodes.
+/// @return Whether there was a node.
+STATIC Bool sys_release_node(NodePtr node) {
+  if (!node) return NO;
+
+  mm_free_ptr(node);
+  return YES;
+}
+
 SYS_HANDLER(sys_fs_exists) {
   const Char* path = static_cast<const Char*>(a1);
   if (!path || !*path) return sys_ret<Bool>(NO);
 
-  return sys_ret<Bool>(sys_fs()->Open(path, kRestrictR) != nullptr);
+  return sys_ret<Bool>(sys_release_node(sys_fs()->Open(path, kRestrictR)));
 }
 
 SYS_HANDLER(sys_fs_create_file) {
   const Char* path = static_cast<const Char*>(a1);
   if (!path || !*path) return sys_ret<Bool>(NO);
 
-  return sys_ret<Bool>(sys_fs()->Create(path) != nullptr);
+  return sys_ret<Bool>(sys_release_node(sys_fs()->Create(path)));
 }
 
 SYS_HANDLER(sys_fs_create_dir) {
   const Char* path = static_cast<const Char*>(a1);
   if (!path || !*path) return sys_ret<Bool>(NO);
 
-  return sys_ret<Bool>(sys_fs()->CreateDirectory(path) != nullptr);
+  return sys_ret<Bool>(sys_release_node(sys_fs()->CreateDirectory(path)));
 }
 
 /// @note FsCreateAlias(path, from): IFilesystemMgr::CreateAlias takes no target, from is unused.
@@ -210,19 +219,81 @@ SYS_HANDLER(sys_fs_create_alias) {
   const Char* path = static_cast<const Char*>(a1);
   if (!path || !*path || !a2) return sys_ret<Bool>(NO);
 
-  return sys_ret<Bool>(sys_fs()->CreateAlias(path) != nullptr);
+  return sys_ret<Bool>(sys_release_node(sys_fs()->CreateAlias(path)));
 }
 
-/// @note IFilesystemMgr exposes no file size, so a copy cannot know how much to read.
+/// @brief Copies a file's contents to a new file at dst; dst must not exist.
+/// @return Whether dst now holds an exact copy. A failed copy removes the partial dst.
+STATIC Bool sys_copy_file(IFilesystemMgr* fs, const Char* path, const Char* dst) {
+  if (!fs || !path || !*path || !dst || !*dst) {
+    err_global_get() = kErrorInvalidData;
+    return NO;
+  }
+
+  NodePtr existing = fs->Open(dst, kRestrictR);
+  if (existing) {
+    mm_free_ptr(existing);
+    err_global_get() = kErrorInvalidData;
+    return NO;
+  }
+
+  NodePtr from = fs->Open(path, kRestrictR);
+  if (!from) return NO;
+
+  const SizeT size = fs->Size(from);
+  VoidPtr     data = size > 0 ? fs->Read(from, kFileReadAll, size) : nullptr;
+
+  mm_free_ptr(from);
+
+  if (size > 0 && !data) return NO;
+
+  NodePtr to = fs->Create(dst);
+  if (!to) {
+    if (data) mm_free_ptr(data);
+    return NO;
+  }
+
+  if (data) fs->Write(to, data, kFileWriteAll, size);
+  mm_free_ptr(to);
+
+  if (data) mm_free_ptr(data);
+
+  /// @note Write reports nothing; reopen and check the size the filesystem recorded.
+  NodePtr    check = fs->Open(dst, kRestrictR);
+  const Bool good  = check && fs->Size(check) == size;
+
+  if (check) mm_free_ptr(check);
+
+  if (!good) {
+    fs->Remove(dst);
+    err_global_get() = kErrorDiskIsFull;
+    return NO;
+  }
+
+  err_global_get() = kErrorSuccess;
+  return YES;
+}
+
+/// @note FsCopy(path, dst)
 SYS_HANDLER(sys_fs_copy) {
-  err_global_get() = kErrorUnimplemented;
-  return sys_ret<Bool>(NO);
+  return sys_ret<Bool>(
+      sys_copy_file(sys_fs(), static_cast<const Char*>(a1), static_cast<const Char*>(a2)));
 }
 
-/// @note depends on FsCopy, see above.
+/// @note FsMove(path, dst): copy, then remove the source; if that fails the copy is undone.
 SYS_HANDLER(sys_fs_move) {
-  err_global_get() = kErrorUnimplemented;
-  return sys_ret<Bool>(NO);
+  IFilesystemMgr* fs   = sys_fs();
+  const Char*     path = static_cast<const Char*>(a1);
+  const Char*     dst  = static_cast<const Char*>(a2);
+
+  if (!sys_copy_file(fs, path, dst)) return sys_ret<Bool>(NO);
+
+  if (!fs->Remove(path)) {
+    fs->Remove(dst);
+    return sys_ret<Bool>(NO);
+  }
+
+  return sys_ret<Bool>(YES);
 }
 
 /////////////////////////////////////////////////////////////////////////////////////

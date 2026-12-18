@@ -19,11 +19,11 @@ inline auto ldr_find_exec_header(DosHeaderPtr ptrDos) -> LDR_EXEC_HEADER_PTR {
 
   if (ptrDos->eMagic[1] != kMagMz1) return nullptr;
 
-#if defined(__NE_AMD64__)
-  return (LDR_EXEC_HEADER_PTR) (VoidPtr) (&ptrDos->eLfanew + 1);
-#else
-  return (LDR_EXEC_HEADER_PTR) (VoidPtr) (&ptrDos->eLfanew);
-#endif
+  /// @note The PE header lives at e_lfanew, past the DOS stub; it does not follow the DOS
+  /// header. Callers that know the blob's size must bound-check it (see ldr_pe_validate).
+  if (ptrDos->eLfanew < (DosLong) sizeof(*ptrDos)) return nullptr;
+
+  return (LDR_EXEC_HEADER_PTR) (VoidPtr) ((Char*) ptrDos + ptrDos->eLfanew);
 }
 
 /// @brief Finds the PE optional header inside the blob.

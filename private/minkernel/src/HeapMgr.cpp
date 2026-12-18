@@ -189,13 +189,16 @@ _Output UInt64 mm_get_ptr_flags(VoidPtr heap_ptr) {
 /// @brief Gets the usable size of a heap pointer.
 /// @param heap_ptr the pointer to get.
 _Output SizeT mm_get_ptr_size(VoidPtr heap_ptr) {
-  if (!heap_ptr) return 0UL;
+  if (!Detail::mm_check_ptr_address(heap_ptr)) return 0UL;
 
   Detail::MM_INFORMATION_BLOCK_PTR heap_info_ptr =
       reinterpret_cast<Detail::MM_INFORMATION_BLOCK_PTR>((UIntPtr) heap_ptr -
                                                          sizeof(Detail::MM_INFORMATION_BLOCK));
 
-  return heap_info_ptr->fSize;
+  /// @note fSize covers both headers too (see mm_alloc_ptr); callers want the usable bytes.
+  if (heap_info_ptr->fSize < Detail::kHeapMgrHdrSz) return 0UL;
+
+  return heap_info_ptr->fSize - Detail::kHeapMgrHdrSz;
 }
 
 /// @brief Declare pointer as free.

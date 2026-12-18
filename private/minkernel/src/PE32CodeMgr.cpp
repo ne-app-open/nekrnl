@@ -58,58 +58,71 @@ namespace Detail {
 } // namespace Detail
 
 /***********************************************************************************/
-/// @brief PE32+ loader constructor w/ blob.
-/// @param blob file blob.
+/// @brief Validates the cached blob; any failure marks the loader bad.
 /***********************************************************************************/
 
-PE32Loader::PE32Loader(const VoidPtr blob, const SizeT len)
-    : fCachedBlob(blob), fCachedBlobSz(len) {
-  /// @note the headers are laid out back to back, the walk reads all three.
-  constexpr SizeT kMinPeSz =
-      sizeof(DosHeader) + sizeof(LDR_EXEC_HEADER) + sizeof(LDR_OPTIONAL_HEADER);
+Void PE32Loader::Parse() {
+  auto blob = fCachedBlob.Leak().Leak();
 
-  if (!blob || len < kMinPeSz) {
+  if (!blob || ldr_pe_validate(blob, fCachedBlobSz, fView) != kErrorSuccess) {
     fBad = YES;
     return;
   }
 
-  auto header = CF::ldr_find_exec_header(reinterpret_cast<const Char*>(blob));
-  auto opt    = CF::ldr_find_opt_exec_header(reinterpret_cast<const Char*>(blob));
-
-  if (!header || !opt) {
+  if (fView.fHeader->Machine != Detail::ldr_get_platform_pe_machine() ||
+      fView.fOptHeader->SizeOfImage < 1 || fView.fOptHeader->SizeOfImage > kPeMaxImageSz) {
     fBad = YES;
-    return;
-  }
-
-  if (header->Machine != Detail::ldr_get_platform_pe_machine()) {
-    fBad = YES;
-    return;
-  }
-
-  if (opt->Subsystem != kNeKernelPESubsystem) {
-    fBad = YES;
-    return;
-  }
-
-  if (opt->SizeOfImage < 1 || opt->SizeOfImage > kPeMaxImageSz) {
-    fBad = YES;
-    return;
   }
 }
 
 /***********************************************************************************/
-/// @brief PE32+ loader constructor.
-/// @param path the filesystem path.
+/// @brief PE32+ loader constructor w/ blob.
+/// @param blob file blob, borrowed: the loader never frees it, and cannot spawn from it.
+/// @param len its size in bytes.
 /***********************************************************************************/
 
-PE32Loader::PE32Loader(const Char* path) : fCachedBlob(static_cast<VoidPtr>(nullptr)), fBad(false) {
+PE32Loader::PE32Loader(const VoidPtr blob, const SizeT len)
+    : fCachedBlob(blob), fCachedBlobSz(len), fOwnsBlob(NO) {
+  this->Parse();
+}
+
+/***********************************************************************************/
+/// @brief PE32+ loader constructor.
+/// @param path the filesystem path. The loader owns the blob it reads.
+/***********************************************************************************/
+
+PE32Loader::PE32Loader(const Char* path)
+    : fCachedBlob(static_cast<VoidPtr>(nullptr)), fBad(NO), fOwnsBlob(YES) {
+  if (!path || *path == 0) {
+    fBad = YES;
+    return;
+  }
+
   fFile.New(const_cast<Char*>(path), kRestrictRB);
   fPath = KStringBuilder::Construct(path).Leak();
 
-  auto kPefHeader = kPeBlobFork;
-  fCachedBlob     = fFile->Read(kPefHeader, 0);
+  if (!fFile || !fFile->IsOpen()) {
+    fBad = YES;
+    return;
+  }
 
-  if (fCachedBlob.HasError() || !fCachedBlob.Leak().Leak()) fBad = YES;
+  fCachedBlobSz = fFile->Size();
+
+  if (fCachedBlobSz == 0) {
+    fBad = YES;
+    return;
+  }
+
+  auto kPefHeader = kPeBlobFork;
+  fCachedBlob     = fFile->Read(kPefHeader, fCachedBlobSz);
+
+  if (fCachedBlob.HasError() || !fCachedBlob.Leak().Leak()) {
+    fCachedBlob = ErrorOrAny{static_cast<VoidPtr>(nullptr)};
+    fBad        = YES;
+    return;
+  }
+
+  this->Parse();
 }
 
 /***********************************************************************************/
@@ -117,10 +130,9 @@ PE32Loader::PE32Loader(const Char* path) : fCachedBlob(static_cast<VoidPtr>(null
 /***********************************************************************************/
 
 PE32Loader::~PE32Loader() {
-  if (fCachedBlob) {
-    mm_free_ptr(fCachedBlob.Leak().Leak());
-    fFile.Reset();
-  }
+  if (fOwnsBlob && fCachedBlob.Leak().Leak()) mm_free_ptr(fCachedBlob.Leak().Leak());
+
+  fFile.Reset();
 }
 
 /***********************************************************************************/
@@ -129,60 +141,23 @@ PE32Loader::~PE32Loader() {
 /***********************************************************************************/
 
 ErrorOr<VoidPtr> PE32Loader::FindSectionByName(const Char* name) {
-  if (!fCachedBlob || fBad || !name) return ErrorOr<VoidPtr>{kErrorInvalidData};
+  if (fBad || !name) return ErrorOr<VoidPtr>{kErrorInvalidData};
 
-  LDR_EXEC_HEADER_PTR header_ptr =
-      CF::ldr_find_exec_header((const Char*) fCachedBlob.Leak().Leak());
-  LDR_OPTIONAL_HEADER_PTR opt_header_ptr =
-      CF::ldr_find_opt_exec_header((const Char*) fCachedBlob.Leak().Leak());
-
-  if (!header_ptr || !opt_header_ptr) return ErrorOr<VoidPtr>{kErrorInvalidData};
-
-#ifdef __NE_AMD64__
-  if (header_ptr->Machine != kPeMachineAMD64 || header_ptr->Signature != kPeSignature) {
-    return ErrorOr<VoidPtr>{kErrorInvalidData};
-  }
-
-#elif defined(__NE_ARM64__)
-  if (header_ptr->Machine != kPeMachineARM64 || header_ptr->Signature != kPeSignature) {
-    return ErrorOr<VoidPtr>{kErrorInvalidData};
-  }
-#endif // __NE_AMD64__ || __NE_ARM64__
-
-  if (header_ptr->NumberOfSections < 1) {
-    return ErrorOr<VoidPtr>{kErrorInvalidData};
-  }
-
-#if !defined(__nekernel_allow_non_nekernel_pe)
-  if (opt_header_ptr->Subsystem != kNeKernelPESubsystem) {
-    return ErrorOr<VoidPtr>{kErrorInvalidData};
-  }
-#endif
-
-  LDR_SECTION_HEADER_PTR secs =
-      (LDR_SECTION_HEADER_PTR) (((Char*) opt_header_ptr) + header_ptr->SizeOfOptionalHeader);
-
-  for (SizeT sectIndex = 0; sectIndex < header_ptr->NumberOfSections; ++sectIndex) {
-    LDR_SECTION_HEADER_PTR sect = &secs[sectIndex];
-
-    if (KStringBuilder::Equals(name, sect->Name)) {
-      return ErrorOr<VoidPtr>(sect);
-    }
-  }
-
-  return ErrorOr<VoidPtr>{kErrorInvalidData};
+  return ldr_pe_find_section(fView, name);
 }
 
 /***********************************************************************************/
 /// @brief Finds the symbol according to it's name.
 /// @param name name of symbol.
 /// @param kind kind of symbol we want.
+/// @return For kPETypeText, the symbol's address in the mapped image (the image is mapped on
+/// demand); for data and BSS, its bytes inside the file blob.
 /***********************************************************************************/
 
 ErrorOr<VoidPtr> PE32Loader::FindSymbol(const Char* name, Int32 kind) {
-  if (!fCachedBlob || fBad || !name) return ErrorOr<VoidPtr>{kErrorInvalidData};
+  if (fBad || !name) return ErrorOr<VoidPtr>{kErrorInvalidData};
 
-  auto section_name = "\0";
+  const Char* section_name = nullptr;
 
   switch (kind) {
   case kPETypeData:
@@ -198,50 +173,33 @@ ErrorOr<VoidPtr> PE32Loader::FindSymbol(const Char* name, Int32 kind) {
     return ErrorOr<VoidPtr>{kErrorInvalidData};
   }
 
-  auto                    sec     = this->FindSectionByName(section_name);
-  LDR_SECTION_HEADER_PTR* sec_ptr = (LDR_SECTION_HEADER_PTR*) sec.Leak().Leak();
+  auto sec = ldr_pe_find_section(fView, section_name);
+  if (!sec) return ErrorOr<VoidPtr>{kErrorInvalidData};
 
-  if (!sec_ptr || !*sec_ptr) return ErrorOr<VoidPtr>{kErrorInvalidData};
+  auto section = static_cast<const LDR_SECTION_HEADER*>(sec.Leak().Leak());
+  auto symbol  = ldr_pe_find_export(fView, name, section);
 
-  LDR_OPTIONAL_HEADER_PTR opt_header_ptr =
-      CF::ldr_find_opt_exec_header((const Char*) fCachedBlob.Leak().Leak());
+  if (!symbol || kind != kPETypeText) return symbol;
 
-  if (opt_header_ptr) {
-    LDR_DATA_DIRECTORY_PTR data_dirs =
-        (LDR_DATA_DIRECTORY_PTR) ((UInt8*) opt_header_ptr + sizeof(LDR_OPTIONAL_HEADER));
+  /// @note Code must be reached through the mapped image, not the file blob.
+  auto image = this->LoadImage();
+  if (!image) return ErrorOr<VoidPtr>{kErrorExecutable};
 
-    LDR_DATA_DIRECTORY_PTR export_dir_entry = &data_dirs[0];
+  const UIntPtr file_off = (UIntPtr) symbol.Leak().Leak() - (UIntPtr) fView.fBlob;
+  const UIntPtr rva      = file_off - section->PointerToRawData + section->VirtualAddress;
 
-    if (export_dir_entry->VirtualAddress == 0 || export_dir_entry->Size == 0)
-      return ErrorOr<VoidPtr>{kErrorInvalidData};
+  return ErrorOr<VoidPtr>{(VoidPtr) (fView.fOptHeader->ImageBase + rva)};
+}
 
-    LDR_EXPORT_DIRECTORY* export_dir =
-        (LDR_EXPORT_DIRECTORY*) ((UIntPtr) fCachedBlob.Leak().Leak() +
-                                 export_dir_entry->VirtualAddress);
+ErrorOr<VoidPtr> PE32Loader::FindDataSymbol(const Char* name, SizeT& remaining) {
+  remaining = 0;
+  if (fBad || !name) return ErrorOr<VoidPtr>{kErrorInvalidData};
 
-    UInt32* name_table =
-        (UInt32*) ((UIntPtr) fCachedBlob.Leak().Leak() + export_dir->AddressOfNames);
-    UInt16* ordinal_table =
-        (UInt16*) ((UIntPtr) fCachedBlob.Leak().Leak() + export_dir->AddressOfNameOrdinal);
-    UInt32* function_table =
-        (UInt32*) ((UIntPtr) fCachedBlob.Leak().Leak() + export_dir->AddressOfFunctions);
+  auto sec = ldr_pe_find_section(fView, ".data");
+  if (!sec) return ErrorOr<VoidPtr>{kErrorInvalidData};
 
-    for (UInt32 i = 0; i < export_dir->NumberOfNames; ++i) {
-      const char* exported_name =
-          (const char*) ((UIntPtr) fCachedBlob.Leak().Leak() + name_table[i]);
-
-      if (KStringBuilder::Equals(exported_name, name)) {
-        UInt16 ordinal = ordinal_table[i];
-        UInt32 rva     = function_table[ordinal];
-
-        VoidPtr symbol_addr = (VoidPtr) ((UIntPtr) fCachedBlob.Leak().Leak() + rva);
-
-        return ErrorOr<VoidPtr>{symbol_addr};
-      }
-    }
-  }
-
-  return ErrorOr<VoidPtr>{kErrorInvalidData};
+  return ldr_pe_find_export(fView, name, static_cast<const LDR_SECTION_HEADER*>(sec.Leak().Leak()),
+                            &remaining);
 }
 
 /***********************************************************************************/
@@ -255,18 +213,10 @@ ErrorOr<VoidPtr> PE32Loader::LoadImage() {
   if (this->fBad || !this->fCachedBlob.Leak().Leak() || !fCachedBlobSz)
     return ErrorOr<VoidPtr>{kErrorInvalidData};
 
-  auto blob   = reinterpret_cast<Char*>(fCachedBlob.Leak().Leak());
-  auto header = CF::ldr_find_exec_header(blob);
-  auto opt    = CF::ldr_find_opt_exec_header(blob);
-
-  if (!header || !opt || header->NumberOfSections < 1) return ErrorOr<VoidPtr>{kErrorInvalidData};
-
-  auto sect_off = (SizeT) ((Char*) opt - blob) + header->SizeOfOptionalHeader;
-
-  if (sect_off > fCachedBlobSz ||
-      header->NumberOfSections > (fCachedBlobSz - sect_off) / sizeof(LDR_SECTION_HEADER)) {
-    return ErrorOr<VoidPtr>{kErrorInvalidData};
-  }
+  /// @note Parse() already bounds-checked the headers and the section table.
+  auto blob   = reinterpret_cast<const Char*>(fView.fBlob);
+  auto header = fView.fHeader;
+  auto opt    = fView.fOptHeader;
 
   // This count the amount of pages from the SizeOfImage field of a PE32 image.
   SizeT pages = opt->SizeOfImage / kPageSize + ((opt->SizeOfImage % kPageSize) ? 1 : 0);
@@ -286,11 +236,10 @@ ErrorOr<VoidPtr> PE32Loader::LoadImage() {
     }
   }
 
-  auto sect =
-      reinterpret_cast<LDR_SECTION_HEADER_PTR>(((Char*) opt) + header->SizeOfOptionalHeader);
+  auto sect = fView.fSections;
 
   for (SizeT i = 0UL; i < header->NumberOfSections; ++i) {
-    auto sec = &sect[i];
+    const LDR_SECTION_HEADER* sec = &sect[i];
 
     if (!sec->SizeOfRawData) continue;
 
@@ -321,9 +270,10 @@ ErrorOr<VoidPtr> PE32Loader::FindStart() {
 
   if (!image.Leak().Leak()) return ErrorOr<VoidPtr>(kErrorExecutable);
 
-  auto opt = CF::ldr_find_opt_exec_header(reinterpret_cast<Char*>(fCachedBlob.Leak().Leak()));
+  auto opt = fView.fOptHeader;
 
-  if (!opt || !opt->AddressOfEntryPoint) return ErrorOr<VoidPtr>(kErrorExecutable);
+  if (!opt->AddressOfEntryPoint || opt->AddressOfEntryPoint >= opt->SizeOfImage)
+    return ErrorOr<VoidPtr>(kErrorExecutable);
 
   return ErrorOr<VoidPtr>{(VoidPtr) (opt->ImageBase + opt->AddressOfEntryPoint)};
 }
@@ -362,103 +312,69 @@ ErrorOr<VoidPtr> PE32Loader::GetBlob() {
   return ErrorOr<VoidPtr>{this->fCachedBlob.Leak().Leak()};
 }
 
+namespace Detail {
+  /// @brief Spawns exec's process and fills in what both spawn flavors share.
+  /// @note The blob is handed to the process: the scheduler frees Image.fBlob at exit when it is
+  /// a heap pointer. A borrowed heap blob would be freed under its owner, so it is refused;
+  /// borrowed non-heap memory (the boot handover image) is never freed and may be spawned.
+  STATIC ProcessID ldr_pe_spawn(PE32Loader& exec, const UserProcess::ExecutableKind& process_kind,
+                                const Bool kernel) {
+    if (!exec.IsLoaded()) return kCPSInvalidPID;
+    if (!exec.OwnsBlob() && mm_is_valid_ptr(exec.GetBlob().Leak().Leak())) return kCPSInvalidPID;
+
+    ErrorOrAny start = exec.FindStart();
+    if (start.Error() != kErrorSuccess) return kCPSInvalidPID;
+
+    /// @note The name symbol is untrusted data: copy at most what its section still holds.
+    Char  name[kCPSNameLen] = {};
+    SizeT remaining         = 0;
+    auto  name_sym          = exec.FindDataSymbol(kPeNameSymbol, remaining);
+
+    const Char* name_src =
+        name_sym ? static_cast<const Char*>(name_sym.Leak().Leak()) : kPeImageStart;
+    const SizeT name_max = name_sym ? remaining : rt_string_len(kPeImageStart);
+
+    for (SizeT index = 0; index < name_max && index + 1 < kCPSNameLen && name_src[index]; ++index)
+      name[index] = name_src[index];
+
+    if (name[0] == 0)
+      rt_copy_memory_safe((VoidPtr) kPeImageStart, name, rt_string_len(kPeImageStart),
+                          kCPSNameLen - 1);
+
+    /// @note Read the stack size before the hand-off below.
+    UIntPtr stack_size = kCPSMaxStackSz;
+    auto    stack_sym  = exec.FindDataSymbol(kPeStackSizeSymbol, remaining);
+
+    if (stack_sym && remaining >= sizeof(UIntPtr)) {
+      rt_copy_memory(stack_sym.Leak().Leak(), &stack_size, sizeof(UIntPtr));
+      if (stack_size == 0 || stack_size > kCPSMaxStackSz) stack_size = kCPSMaxStackSz;
+    }
+
+    ProcessID id = UserProcessScheduler::The().Spawn(name, start.Leak().Leak(),
+                                                     exec.GetBlob().Leak().Leak(), exec.BlobSize());
+
+    if (id == kCPSInvalidPID) return kCPSInvalidPID;
+
+    exec.ReleaseBlob();
+
+    auto& process     = UserProcessScheduler::The().TheCurrentTeam().AsArray()[id];
+    process.Kind      = process_kind;
+    process.StackSize = stack_size;
+
+    if (kernel) process.SubSystem = ProcessSubsystem::kProcessSubsystemKernel;
+
+    return id;
+  }
+} // namespace Detail
+
 ProcessID rtl_create_user_process(PE32Loader&                        exec,
                                   const UserProcess::ExecutableKind& process_kind) {
-  if (!exec.IsLoaded()) return kCPSInvalidPID;
-
-  ErrorOrAny errOrStart = exec.FindStart();
-
-  if (errOrStart.Error() != kErrorSuccess) return kCPSInvalidPID;
-
-  ErrorOrAny symname = exec.FindSymbol(kPeNameSymbol, 0);
-
-  if (!symname.Leak().Leak()) symname = ErrorOr<VoidPtr>{(VoidPtr) rt_alloc_string(kPeImageStart)};
-
-  if (!symname.Leak().Leak()) return kCPSInvalidPID;
-
-  ProcessID id =
-      UserProcessScheduler::The().Spawn(reinterpret_cast<const Char*>(symname.Leak().Leak()),
-                                        errOrStart.Leak().Leak(), exec.GetBlob().Leak().Leak());
-
-  mm_free_ptr(symname.Leak().Leak());
-
-  if (id != kCPSInvalidPID) {
-    auto stacksym = exec.FindSymbol(kPeStackSizeSymbol, 0);
-
-    if (!stacksym.Leak().Leak()) {
-      stacksym = ErrorOr<VoidPtr>{(VoidPtr) new UIntPtr(kCPSMaxStackSz)};
-    }
-
-    if (!stacksym.Leak().Leak()) {
-      UserProcessScheduler::The().Remove(id);
-      mm_free_ptr(stacksym.Leak().Leak());
-      return kCPSInvalidPID;
-    }
-
-    if ((*(volatile UIntPtr*) stacksym.Leak().Leak()) > kCPSMaxStackSz) {
-      *(volatile UIntPtr*) stacksym.Leak().Leak() = kCPSMaxStackSz;
-    }
-
-    UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].Kind = process_kind;
-    UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].StackSize =
-        *(UIntPtr*) stacksym.Leak().Leak();
-
-    if (stacksym.Leak().Leak()) mm_free_ptr(stacksym.Leak().Leak());
-    stacksym.Leak().Leak() = nullptr;
-  }
-
-  return id;
+  return Detail::ldr_pe_spawn(exec, process_kind, NO);
 }
 
 ProcessID rtl_kernel_user_process(PE32Loader&                        exec,
                                   const UserProcess::ExecutableKind& process_kind) {
-  if (!exec.IsLoaded()) return kCPSInvalidPID;
-
-  ErrorOrAny errOrStart = exec.FindStart();
-
-  if (errOrStart.Error() != kErrorSuccess) return kCPSInvalidPID;
-
-  ErrorOrAny symname = exec.FindSymbol(kPeNameSymbol, 0);
-
-  if (!symname.Leak().Leak()) symname = ErrorOr<VoidPtr>{(VoidPtr) rt_alloc_string(kPeImageStart)};
-
-  if (!symname.Leak().Leak()) return kCPSInvalidPID;
-
-  ProcessID id =
-      UserProcessScheduler::The().Spawn(reinterpret_cast<const Char*>(symname.Leak().Leak()),
-                                        errOrStart.Leak().Leak(), exec.GetBlob().Leak().Leak());
-
-  mm_free_ptr(symname.Leak().Leak());
-
-  if (id != kCPSInvalidPID) {
-    auto stacksym = exec.FindSymbol(kPeStackSizeSymbol, 0);
-
-    if (!stacksym.Leak().Leak()) {
-      stacksym = ErrorOr<VoidPtr>{(VoidPtr) new UIntPtr(kCPSMaxStackSz)};
-    }
-
-    if (!stacksym.Leak().Leak()) {
-      UserProcessScheduler::The().Remove(id);
-      mm_free_ptr(stacksym.Leak().Leak());
-
-      return kCPSInvalidPID;
-    }
-
-    if ((*(volatile UIntPtr*) stacksym.Leak().Leak()) > kCPSMaxStackSz) {
-      *(volatile UIntPtr*) stacksym.Leak().Leak() = kCPSMaxStackSz;
-    }
-
-    UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].Kind = process_kind;
-    UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].SubSystem =
-        ProcessSubsystem::kProcessSubsystemKernel;
-    UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].StackSize =
-        *(UIntPtr*) stacksym.Leak().Leak();
-
-    if (stacksym.Leak().Leak()) mm_free_ptr(stacksym.Leak().Leak());
-    stacksym.Leak().Leak() = nullptr;
-  }
-
-  return id;
+  return Detail::ldr_pe_spawn(exec, process_kind, YES);
 }
 
 } // namespace Ne::Kernel

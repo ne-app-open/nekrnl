@@ -177,11 +177,18 @@ namespace Detail {
     }
   }
 
-  /// @brief Instantiate a section at its virtual address, backed by frames.
-  STATIC ErrorOr<VoidPtr> pef_load_section(const PEFCommandHeader& hdr, const VoidPtr src) {
-    if (!src) return ErrorOr<VoidPtr>{kErrorInvalidData};
+  /// @brief Pages a section occupies at its virtual address.
+  STATIC SizeT pef_section_pages(const PEFCommandHeader& hdr) {
+    return hdr.VMSize / kPageSize + ((hdr.VMSize % kPageSize) ? 1 : 0);
+  }
 
-    SizeT pages = hdr.VMSize / kPageSize + ((hdr.VMSize % kPageSize) ? 1 : 0);
+  /// @brief Instantiate a section at its virtual address, backed by frames.
+  /// @param src the section's file contents, or null for a zero filled (.zero64) section.
+  STATIC ErrorOr<VoidPtr> pef_load_section(const PEFCommandHeader& hdr, const VoidPtr src) {
+    if (hdr.VMSize < 1 || hdr.VMAddress == 0) return ErrorOr<VoidPtr>{kErrorInvalidData};
+    if (!src && hdr.OffsetSize > 0) return ErrorOr<VoidPtr>{kErrorInvalidData};
+
+    SizeT pages = pef_section_pages(hdr);
 
     for (SizeT i{}; i < pages; ++i) {
       auto frame = HAL::pmmi_alloc_frame();
@@ -196,6 +203,9 @@ namespace Detail {
       }
     }
 
+    /// @note Fresh frames hold stale data: whatever the file does not cover reads as zero.
+    rt_set_memory((VoidPtr) hdr.VMAddress, 0, pages * kPageSize);
+
     if (src && hdr.OffsetSize > 0) {
       rt_copy_memory_safe(src, (VoidPtr) hdr.VMAddress, hdr.OffsetSize, hdr.VMSize);
     }
@@ -209,8 +219,9 @@ namespace Detail {
 /// @param blob file blob.
 /// @param len size of the blob, bounds every walk over it.
 /***********************************************************************************/
-PEFLoader::PEFLoader(const VoidPtr blob, const SizeT len) : fCachedBlob(blob), fCachedBlobSz(len) {
-  if (!fCachedBlob.Leak().Leak()) {
+PEFLoader::PEFLoader(const VoidPtr blob, const SizeT len)
+    : fCachedBlob(blob), fCachedBlobSz(len), fOwnsBlob(NO) {
+  if (!fCachedBlob.Leak().Leak() || len < sizeof(PEFContainer)) {
     this->fBad = YES;
     return;
   }
@@ -246,9 +257,14 @@ PEFLoader::PEFLoader(const VoidPtr blob, const SizeT len) : fCachedBlob(blob), f
 /// @param path the filesystem path.
 /***********************************************************************************/
 PEFLoader::PEFLoader(const Char* path) : fCachedBlob(nullptr), fFatBinary(false), fBad(false) {
+  if (!path || *path == 0) {
+    this->fBad = YES;
+    return;
+  }
+
   fFile.New(const_cast<Char*>(path), kRestrictRB);
 
-  if (!fFile) {
+  if (!fFile || !fFile->IsOpen()) {
     this->fBad = YES;
     return;
   }
@@ -257,11 +273,20 @@ PEFLoader::PEFLoader(const Char* path) : fCachedBlob(nullptr), fFatBinary(false)
 
   constexpr auto kPefHeader = "PEF_CONTAINER";
 
-  /// @note zero here means that the FileMgr will read every container header inside the file.
-  fCachedBlob = fFile->Read(kPefHeader, 0UL);
+  /// @note Read the whole file: every later walk is bounded by fCachedBlobSz.
+  fCachedBlobSz = fFile->Size();
+
+  if (fCachedBlobSz < sizeof(PEFContainer)) {
+    kout << "PEFLoader: warning: Binary format error!\r";
+    this->fBad = YES;
+    return;
+  }
+
+  fCachedBlob = fFile->Read(kPefHeader, fCachedBlobSz);
   fOwnsBlob   = YES;
 
-  if (!fCachedBlob.Leak().Leak()) {
+  if (fCachedBlob.HasError() || !fCachedBlob.Leak().Leak()) {
+    fCachedBlob = ErrorOrAny{static_cast<VoidPtr>(nullptr)};
     kout << "PEFLoader: warning: Binary format error!\r";
     this->fBad       = YES;
     this->fFatBinary = NO;
@@ -300,6 +325,12 @@ PEFLoader::PEFLoader(const Char* path) : fCachedBlob(nullptr), fFatBinary(false)
 /// @brief PEF destructor.
 /***********************************************************************************/
 PEFLoader::~PEFLoader() {
+  /// @note Sections nobody took over (no successful spawn) go back with the loader.
+  for (SizeT index = 0; index < fMappedCount; ++index)
+    Detail::ldr_unmap_pages(fMapped[index].fVMAddress, fMapped[index].fPages);
+
+  fMappedCount = 0;
+
   if (fOwnsBlob && fCachedBlob.Leak().Leak()) {
     mm_free_ptr(fCachedBlob.Leak().Leak());
   }
@@ -325,113 +356,41 @@ ErrorOr<VoidPtr> PEFLoader::FindSymbol(const Char* name, Int32 kind) {
     if (!Detail::pef_find_section(blob_ptr, fCachedBlobSz, sect_name, kind, &hdr))
       return ErrorOr<VoidPtr>{kErrorInvalidData};
 
+    const UIntPtr kBegin = hdr.VMAddress;
+    const UIntPtr kEnd   = kBegin + Detail::pef_section_pages(hdr) * kPageSize;
+
+    if (hdr.VMSize < 1 || kBegin == 0 || kEnd <= kBegin) return ErrorOr<VoidPtr>{kErrorInvalidData};
+
+    for (SizeT index = 0; index < fMappedCount; ++index) {
+      const UIntPtr kMappedBegin = fMapped[index].fVMAddress;
+      const UIntPtr kMappedEnd   = kMappedBegin + fMapped[index].fPages * kPageSize;
+
+      /// @note Already mapped: hand the same section back.
+      if (kMappedBegin == kBegin && fMapped[index].fPages == Detail::pef_section_pages(hdr))
+        return ErrorOr<VoidPtr>{(VoidPtr) kBegin};
+
+      /// @note Mapping over another section would leak its frames and corrupt its contents.
+      if (kBegin < kMappedEnd && kMappedBegin < kEnd) return ErrorOr<VoidPtr>{kErrorInvalidData};
+    }
+
+    if (fMappedCount >= kPefMaxSections) return ErrorOr<VoidPtr>{kErrorInvalidData};
+
     kout << "PEFLoader: info: Load stub: " << hdr.Name << "!\r";
 
-    return Detail::pef_load_section(hdr, hdr.OffsetSize > 0 ? (VoidPtr) (blob_ptr + hdr.Offset)
-                                                            : nullptr);
+    auto section = Detail::pef_load_section(
+        hdr, hdr.OffsetSize > 0 ? (VoidPtr) (blob_ptr + hdr.Offset) : nullptr);
+
+    if (section.Error() != kErrorSuccess || !section.Leak().Leak()) return section;
+
+    fMapped[fMappedCount].fVMAddress = kBegin;
+    fMapped[fMappedCount].fPages     = Detail::pef_section_pages(hdr);
+    ++fMappedCount;
+
+    return section;
   }
 
-  if (!fFile) return ErrorOr<VoidPtr>{kErrorInvalidData};
-
-  auto blob = fFile->Read(name, sizeof(PEFCommandHeader));
-
-  if (!blob) return ErrorOr<VoidPtr>{kErrorInvalidData};
-
-  PEFContainer* container = reinterpret_cast<PEFContainer*>(fCachedBlob.Leak().Leak());
-
-  if (!container) return ErrorOr<VoidPtr>{kErrorInvalidData};
-
-  PEFCommandHeader* command_header = reinterpret_cast<PEFCommandHeader*>(blob.Leak().Leak());
-
-  if (command_header->VMSize < 1 || command_header->VMAddress == 0)
-    return ErrorOr<VoidPtr>{kErrorInvalidData};
-
-  /// fat binary check.
-  if (command_header->Cpu != container->Cpu && !this->fFatBinary)
-    return ErrorOr<VoidPtr>{kErrorInvalidData};
-
-  const auto  kMangleCharacter  = '$';
-  const Char* kContainerKinds[] = {".code64", ".data64", ".zero64", nullptr};
-
-  ErrorOr<KString> error_or_symbol;
-
-  switch (kind) {
-  case kPefCode: {
-    error_or_symbol = KStringBuilder::Construct(kContainerKinds[0]); // code symbol.
-    break;
-  }
-  case kPefData: {
-    error_or_symbol = KStringBuilder::Construct(kContainerKinds[1]); // data symbol.
-    break;
-  }
-  case kPefZero: {
-    error_or_symbol = KStringBuilder::Construct(kContainerKinds[2]); // block starting symbol.
-    break;
-  }
-  default:
-    return ErrorOr<VoidPtr>{kErrorInvalidData};
-    // prevent that from the kernel's mode perspective, let that happen if it
-    // were a user process.
-  }
-
-  Char* unconst_symbol = const_cast<Char*>(name);
-
-  for (SizeT i{}; i < rt_string_len(unconst_symbol, kPefNameLen); ++i) {
-    if (rt_is_space(unconst_symbol[i])) {
-      unconst_symbol[i] = kMangleCharacter;
-    }
-  }
-
-  error_or_symbol.Leak().Leak() += name;
-
-  if (KStringBuilder::Equals(command_header->Name, error_or_symbol.Leak().Leak().CData())) {
-    if (command_header->Kind == kind) {
-      if (command_header->Cpu != Detail::ldr_get_platform()) {
-        if (!this->fFatBinary) {
-          mm_free_ptr(blob.Leak().Leak());
-          blob.Leak().Leak() = nullptr;
-
-          return ErrorOr<VoidPtr>{kErrorInvalidData};
-        }
-      }
-
-      Char* container_blob_value = new Char[command_header->VMSize];
-
-      rt_copy_memory_safe((VoidPtr) ((Char*) blob.Leak().Leak() + sizeof(PEFCommandHeader)),
-                          container_blob_value, command_header->VMSize, command_header->VMSize);
-
-      mm_free_ptr(blob.Leak().Leak());
-
-      kout << "PEFLoader: info: Load stub: " << command_header->Name << "!\r";
-
-      Int32 ret         = 0;
-      SizeT pages_count = (command_header->VMSize + kPageSize - 1) / kPageSize;
-
-      for (SizeT i_vm{}; i_vm < pages_count; ++i_vm) {
-        ret = HAL::mm_map_page(
-            (VoidPtr) (command_header->VMAddress + (i_vm * kPageSize)),
-            (VoidPtr) (HAL::mm_get_page_addr(container_blob_value) + (i_vm * kPageSize)),
-            HAL::kMMFlagsPresent | HAL::kMMFlagsUser);
-
-        if (ret != kErrorSuccess) {
-          /// We set the VMAddress to nullptr, if the mapping fail here.
-          for (SizeT i_vm_unmap{}; i_vm_unmap < i_vm; ++i_vm_unmap) {
-            ret = HAL::mm_map_page((VoidPtr) (command_header->VMAddress + (i_vm * kPageSize)),
-                                   nullptr, HAL::kMMFlagsPresent | HAL::kMMFlagsUser);
-          }
-
-          delete[] container_blob_value;
-          container_blob_value = nullptr;
-
-          return ErrorOr<VoidPtr>{kErrorInvalidData};
-        }
-      }
-
-      return ErrorOr<VoidPtr>{container_blob_value};
-    }
-  }
-
-  mm_free_ptr(blob.Leak().Leak());
+  /// @note Both constructors either set fCachedBlobSz or mark the loader bad, so this is only
+  /// reached by a broken invariant: refuse rather than map an unbounded section.
   return ErrorOr<VoidPtr>{kErrorInvalidData};
 }
 
@@ -477,103 +436,71 @@ ErrorOr<VoidPtr> PEFLoader::GetBlob() {
   return ErrorOr<VoidPtr>{this->fCachedBlob};
 }
 
+namespace Detail {
+  /// @brief Spawns exec's process and fills in what both spawn flavors share.
+  /// @note The blob is handed to the process: the scheduler frees Image.fBlob at exit when it is
+  /// a heap pointer, so a borrowed heap blob is refused and an owned one is released.
+  /// @note FindSymbol maps each section it returns at the section's VM address: the name and
+  /// stack buffers back the process's own pages and must not be freed here.
+  /// @note A found section has at least one whole page mapped, so reads shorter than a page
+  /// from its start stay inside it.
+  static_assert(kCPSNameLen <= kPageSize, "the name read must fit in a section's first page");
+  static_assert(sizeof(UIntPtr) <= kPageSize, "the stack read must fit in a section's first page");
+
+  STATIC ProcessID ldr_pef_spawn(PEFLoader& exec, const UserProcess::ExecutableKind& process_kind,
+                                 const Bool kernel) {
+    if (!exec.IsLoaded()) return kCPSInvalidPID;
+    if (!exec.OwnsBlob() && mm_is_valid_ptr(exec.GetBlob().Leak().Leak())) return kCPSInvalidPID;
+
+    auto start = exec.FindStart();
+    if (start.Error() != kErrorSuccess) return kCPSInvalidPID;
+
+    Char name[kCPSNameLen] = {};
+    auto name_sym          = exec.FindSymbol(kPefNameSymbol, kPefData);
+
+    if (auto src = static_cast<const Char*>(name_sym.Leak().Leak());
+        name_sym.Error() == kErrorSuccess && src) {
+      for (SizeT index = 0; index + 1 < kCPSNameLen && src[index]; ++index)
+        name[index] = src[index];
+    }
+
+    if (name[0] == 0)
+      rt_copy_memory_safe((VoidPtr) kPefImageStart, name, rt_string_len(kPefImageStart),
+                          kCPSNameLen - 1);
+
+    UIntPtr stack_size = kCPSMaxStackSz;
+    auto    stack_sym  = exec.FindSymbol(kPefStackSizeSymbol, kPefData);
+
+    if (stack_sym.Error() == kErrorSuccess && stack_sym.Leak().Leak()) {
+      rt_copy_memory(stack_sym.Leak().Leak(), &stack_size, sizeof(UIntPtr));
+      if (stack_size == 0 || stack_size > kCPSMaxStackSz) stack_size = kCPSMaxStackSz;
+    }
+
+    ProcessID id = UserProcessScheduler::The().Spawn(name, start.Leak().Leak(),
+                                                     exec.GetBlob().Leak().Leak(), exec.BlobSz());
+
+    if (id == kCPSInvalidPID) return kCPSInvalidPID;
+
+    exec.ReleaseBlob();
+
+    auto& process     = UserProcessScheduler::The().TheCurrentTeam().AsArray()[id];
+    process.Kind      = process_kind;
+    process.StackSize = stack_size;
+
+    if (kernel) process.SubSystem = ProcessSubsystem::kProcessSubsystemKernel;
+
+    return id;
+  }
+} // namespace Detail
+
 ProcessID rtl_create_kernel_process(PEFLoader&                         exec,
                                     const UserProcess::ExecutableKind& process_kind) {
-  if (!exec.IsLoaded()) return kCPSInvalidPID;
-
-  auto errOrStart = exec.FindStart();
-
-  if (errOrStart.Error() != kErrorSuccess) return kCPSInvalidPID;
-
-  auto symname = exec.FindSymbol(kPefNameSymbol, kPefCode);
-
-  if (!symname.Leak().Leak()) symname = ErrorOr<VoidPtr>{(VoidPtr) rt_alloc_string(kPefImageStart)};
-
-  if (!symname.Leak().Leak()) return kCPSInvalidPID;
-
-  ProcessID id = UserProcessScheduler::The().Spawn(
-      reinterpret_cast<const Char*>(symname.Leak().Leak()), errOrStart.Leak().Leak(),
-      exec.GetBlob().Leak().Leak(), exec.BlobSz());
-
-  if (symname.Leak().Leak()) mm_free_ptr(symname.Leak().Leak());
-
-  if (id != kCPSInvalidPID) {
-    auto stacksym = exec.FindSymbol(kPefStackSizeSymbol, kPefData);
-
-    if (!stacksym.Leak().Leak()) {
-      stacksym = ErrorOr<VoidPtr>{(VoidPtr) new UIntPtr(kCPSMaxStackSz)};
-    }
-
-    if (!stacksym.Leak().Leak()) {
-      UserProcessScheduler::The().Remove(id);
-      mm_free_ptr(stacksym.Leak().Leak());
-
-      return kCPSInvalidPID;
-    }
-
-    if ((*(volatile UIntPtr*) stacksym.Leak().Leak()) > kCPSMaxStackSz) {
-      *(volatile UIntPtr*) stacksym.Leak().Leak() = kCPSMaxStackSz;
-    }
-
-    UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].Kind = process_kind;
-    UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].SubSystem =
-        ProcessSubsystem::kProcessSubsystemKernel;
-    UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].StackSize =
-        *(UIntPtr*) stacksym.Leak().Leak();
-
-    if (stacksym.Leak().Leak()) mm_free_ptr(stacksym.Leak().Leak());
-    stacksym.Leak().Leak() = nullptr;
-  }
-
-  return id;
+  return Detail::ldr_pef_spawn(exec, process_kind, YES);
 }
 
 ProcessID rtl_create_user_process(PEFLoader&                         exec,
                                   const UserProcess::ExecutableKind& process_kind) {
-  if (!exec.IsLoaded()) return kCPSInvalidPID;
-
-  auto errOrStart = exec.FindStart();
-
-  if (errOrStart.Error() != kErrorSuccess) return kCPSInvalidPID;
-
-  auto symname = exec.FindSymbol(kPefNameSymbol, kPefCode);
-
-  if (!symname.Leak().Leak()) symname = ErrorOr<VoidPtr>{(VoidPtr) rt_alloc_string(kPefImageStart)};
-
-  if (!symname.Leak().Leak()) return kCPSInvalidPID;
-
-  ProcessID id = UserProcessScheduler::The().Spawn(
-      reinterpret_cast<const Char*>(symname.Leak().Leak()), errOrStart.Leak().Leak(),
-      exec.GetBlob().Leak().Leak(), exec.BlobSz());
-
-  if (symname.Leak().Leak()) mm_free_ptr(symname.Leak().Leak());
-
-  if (id != kCPSInvalidPID) {
-    auto stacksym = exec.FindSymbol(kPefStackSizeSymbol, kPefData);
-
-    if (!stacksym.Leak().Leak()) {
-      stacksym = ErrorOr<VoidPtr>{(VoidPtr) new UIntPtr(kCPSMaxStackSz)};
-    }
-
-    if (!stacksym.Leak().Leak()) {
-      UserProcessScheduler::The().Remove(id);
-      mm_free_ptr(stacksym.Leak().Leak());
-      return kCPSInvalidPID;
-    }
-
-    if ((*(volatile UIntPtr*) stacksym.Leak().Leak()) > kCPSMaxStackSz) {
-      *(volatile UIntPtr*) stacksym.Leak().Leak() = kCPSMaxStackSz;
-    }
-
-    UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].Kind = process_kind;
-    UserProcessScheduler::The().TheCurrentTeam().AsArray()[id].StackSize =
-        *(UIntPtr*) stacksym.Leak().Leak();
-
-    if (stacksym.Leak().Leak()) mm_free_ptr(stacksym.Leak().Leak());
-    stacksym.Leak().Leak() = nullptr;
-  }
-
-  return id;
+  return Detail::ldr_pef_spawn(exec, process_kind, NO);
 }
 
 } // namespace Ne::Kernel

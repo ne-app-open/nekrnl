@@ -37,7 +37,8 @@ public:
   ~PEFLoader() override;
 
 public:
-  NE_COPY_DEFAULT(PEFLoader)
+  /// @note The loader may own its blob: copies would free it twice.
+  NE_COPY_DELETE(PEFLoader)
 
 public:
   const Char* Path() override;
@@ -52,6 +53,16 @@ public:
 public:
   bool  IsLoaded();
   SizeT BlobSz() const { return fCachedBlobSz; }
+
+  /// @brief Whether the loader frees the blob when destroyed.
+  BOOL OwnsBlob() const { return fOwnsBlob; }
+
+  /// @brief Hands the blob and the mapped sections over (to a spawned process): the loader stops
+  /// freeing them.
+  Void ReleaseBlob() {
+    fOwnsBlob    = NO;
+    fMappedCount = 0;
+  }
 
 private:
 #ifdef __FSKIT_INCLUDES_NEFS__
@@ -68,6 +79,16 @@ private:
   BOOL         fFatBinary{};
   BOOL         fBad{};
   BOOL         fOwnsBlob{};
+
+  /// @brief A section mapped by FindSymbol, so a repeat lookup reuses it instead of mapping it
+  /// again over the same address and leaking the first frames.
+  struct PEF_MAPPED_SECTION {
+    UIntPtr fVMAddress{};
+    SizeT   fPages{};
+  };
+
+  PEF_MAPPED_SECTION fMapped[kPefMaxSections]{};
+  SizeT              fMappedCount{};
 };
 
 ProcessID rtl_create_user_process(PEFLoader& exec, const UserProcess::ExecutableKind& procKind);

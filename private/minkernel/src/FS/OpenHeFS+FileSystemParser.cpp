@@ -6,968 +6,376 @@
 #ifdef __FSKIT_INCLUDES_OPENHEFS__
 
 #include <FSKit/OpenHeFS.h>
-#include <FirmwareKit/EPM.h>
-#include <FirmwareKit/GPT.h>
+#include <KernelKit/HeapMgr.h>
 #include <KernelKit/KPC.h>
-#include <KernelKit/ProcessScheduler.h>
-#include <KernelKit/User.h>
-#include <NeKit/Crc32.h>
 #include <NeKit/KString.h>
 #include <NeKit/KernelPanic.h>
 #include <NeKit/Utils.h>
 #include <modules/AHCI/AHCI.h>
 #include <modules/ATA/ATA.h>
 
+#include "OpenHeFS+Detail.h"
+
+/// @file OpenHeFS+FileSystemParser.cpp
+/// @brief OpenHeFS format, directory, index node and file data operations.
+/// @note Layout (partition-relative byte offsets, see OpenHeFS.h):
+/// [boot node][journal][directory slots: fStartIND..fEndIND][index node slots: fStartIN..fEndIN]
+/// [cluster bitmap: fBitmap..][data clusters: fStartBlock..fEndBlock].
+/// Directories are found through the red-black tree (OpenHeFS+Tree.cpp); index nodes through their
+/// directory's fINSlices (and continuation nodes). A file's data is one contiguous extent of
+/// clusters; growing past it relocates the file to a new extent and frees the old one.
+
 #ifndef kOpenHeFSActiveEncoding
 #define kOpenHeFSActiveEncoding kOpenHeFSEncodingFlagsUTF8
 #endif
 
+/// @brief Share of the partition given to directory nodes (1/300th) and index nodes (1/400th).
+#define kOpenHeFSDirRatio (300U)
+#define kOpenHeFSINodeRatio (400U)
+
+/// @brief Smallest node regions a format accepts, in nodes.
+#define kOpenHeFSMinDirNodes (16U)
+#define kOpenHeFSMinINodes (16U)
+
+/// @brief Chunk used to zero the node regions while formatting.
+#define kOpenHeFSZeroChunk (64U * kOpenHeFSBlockLen)
+
 namespace Ne::Kernel {
 
 namespace Detail {
-
-  /// @brief Forward declarations of internal functions.
-
-  /***********************************************************************************/
-  /// @brief Traverse the RB-Tree of the filesystem.
-  /// @param dir The directory to traverse.
-  /// @param start The starting point of the traversal.
-  /// @note This function is used to traverse the RB-Tree of the filesystem.
-  /// @internal Internal filesystem use only.
-  /***********************************************************************************/
-  STATIC ATTRIBUTE(unused) _Output Void
-      hefsi_traverse_tree(HEFS_INDEX_NODE_DIRECTORY* dir, DriveTrait* mnt, const Lba& start_ind,
-                          Lba& start);
-
-  /***********************************************************************************/
-  /// @brief Get the index node of a file or directory.
-  /// @param boot The boot node of the filesystem.
-  /// @param mnt The mnt to read from.
-  /// @param dir_name The name of the directory.
-  /// @param file_name The name of the file.
-  /// @param kind The kind of the file (regular, directory, block, character, FIFO, socket, symbolic
-  /// link, unknown).
-  /***********************************************************************************/
-  STATIC ATTRIBUTE(unused) _Output HEFS_INDEX_NODE* hefsi_fetch_in(HEFS_BOOT_NODE* boot,
-                                                                   DriveTrait*     mnt,
-                                                                   const Utf8Char* dir_name,
-                                                                   const Utf8Char* file_name,
-                                                                   UInt8           kind);
-
-  /***********************************************************************************/
-  /// @brief Allocate a new index node.
-  /// @param boot The boot node of the filesystem.
-  /// @param mnt The mnt to read/write from.
-  /// @param dir_name The name of the parent directory.
-  /// @return Status, see err_global_get().
-  /***********************************************************************************/
-  STATIC ATTRIBUTE(unused) _Output BOOL
-      hefsi_update_in_status(HEFS_BOOT_NODE* boot, DriveTrait* mnt, const Utf8Char* dir_name,
-                             HEFS_INDEX_NODE* node, const BOOL create_or_delete);
-
-  /***********************************************************************************/
-  /// @brief Balance RB-Tree of the filesystem.
-  /// @param boot The boot node of the filesystem.
-  /// @param mnt The mnt to read/write from.
-  /// @return Status, see err_global_get().
-  /***********************************************************************************/
-  STATIC ATTRIBUTE(unused) _Output BOOL hefsi_balance_ind(HEFS_BOOT_NODE* boot, DriveTrait* mnt);
-
-  /// @brief Alllocate IND from boot node.
-  /// @param boot The boot node of the filesystem.
-  /// @param mnt The mnt to read from.
-  /// @param dir_name The name of the directory.
-  /// @param dir_name The parent of the directory.
-  /// @param flags Directory flags.
-  /// @param delete_or_create Delete or create directory.
-  STATIC _Output BOOL hefsi_update_ind_status(HEFS_BOOT_NODE* boot, DriveTrait* mnt,
-                                              const Utf8Char* dir_name, UInt16 flags,
-                                              const BOOL delete_or_create);
-
-  /// @brief This helper makes it easier for other machines to understand OpenHeFS encoded hashes.
-  STATIC UInt64 hefsi_to_big_endian_64(UInt64 val) {
-    return ((val >> 56) & 0x00000000000000FFULL) | ((val >> 40) & 0x000000000000FF00ULL) |
-           ((val >> 24) & 0x0000000000FF0000ULL) | ((val >> 8) & 0x00000000FF000000ULL) |
-           ((val << 8) & 0x000000FF00000000ULL) | ((val << 24) & 0x0000FF0000000000ULL) |
-           ((val << 40) & 0x00FF000000000000ULL) | ((val << 56) & 0xFF00000000000000ULL);
+  static UInt64 hefs_round_up(UInt64 value, UInt64 to) {
+    return ((value + to - 1) / to) * to;
   }
 
-  /// @brief Simple algorithm to hash directory entries for INDs.
-  /// @param path the directory path.
-  /// @return The hashed path.
-  template <typename CharT = Utf8Char> STATIC UInt64 hefsi_hash_64(const CharT* path) {
-    if (!path || *path == 0) return 0;
-
-    const UInt64 kFnvBaseOffset  = 0xcbf29ce484222325ULL;
-    const UInt64 kFnvPrimeNumber = 0x100000001b3ULL;
-
-    UInt64 hash = kFnvBaseOffset;
-
-    while (*path) {
-      hash ^= (CharT) (*path++);
-      hash *= kFnvPrimeNumber;
-    }
-
-    return hefsi_to_big_endian_64(hash);
+  static UInt64 hefs_data_offset(const HEFS_INDEX_NODE& node) {
+    return (static_cast<UInt64>(node.fOffsetSliceHigh) << 32) | node.fOffsetSliceLow;
   }
 
-  /// @brief Traverse the RB-Tree of the filesystem.
-  /// @param dir The directory to traverse.
-  /// @param start The starting point of the traversal.
-  /// @note This function is used to traverse the RB-Tree of the filesystem.
-  /// @internal Internal filesystem use only.
-  STATIC ATTRIBUTE(unused) Void hefsi_traverse_tree(HEFS_INDEX_NODE_DIRECTORY* dir, DriveTrait* mnt,
-                                                    const Lba& ind_start, Lba& start) {
-    if (!mnt || !dir) return;
-
-    BOOL                       check_is_good = NO;
-    HEFS_INDEX_NODE_DIRECTORY* dir_tmp       = new HEFS_INDEX_NODE_DIRECTORY();
-
-    while (YES) {
-      mnt->fPacket.fPacketLba     = start;
-      mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-      mnt->fPacket.fPacketContent = dir_tmp;
-      mnt->fInput(mnt->fPacket);
-
-      if (!mnt->fPacket.fPacketGood) break;
-
-      if (dir_tmp->fNext != 0) {
-        if (check_is_good) break;
-
-        start = dir_tmp->fNext;
-
-        check_is_good = YES;
-        continue;
-      } else if (dir_tmp->fPrev != 0) {
-        if (check_is_good) break;
-
-        start         = dir_tmp->fPrev;
-        check_is_good = YES;
-        continue;
-      } else {
-        if (dir_tmp->fParent != 0) {
-          if (check_is_good) break;
-
-          start         = dir_tmp->fParent;
-          check_is_good = YES;
-          continue;
-        } else if (dir_tmp->fPrev != 0) {
-          if (check_is_good) break;
-
-          start         = dir_tmp->fPrev;
-          check_is_good = YES;
-          continue;
-        } else {
-          if (start == 0) {
-            start = ind_start;
-            continue;
-          }
-
-          start += sizeof(HEFS_INDEX_NODE_DIRECTORY);
-          break;
-        }
-      }
-    }
-
-    delete dir_tmp;
-
-    start += sizeof(HEFS_INDEX_NODE_DIRECTORY);
-    if (start == 0) start = ind_start;
+  static Void hefs_set_data_offset(HEFS_INDEX_NODE& node, UInt64 offset) {
+    node.fOffsetSliceLow  = static_cast<UInt32>(offset);
+    node.fOffsetSliceHigh = static_cast<UInt32>(offset >> 32);
   }
 
-  /***********************************************************************************/
-  /// @brief Rotate the RB-Tree to the left or right.
-  /// @internal
-  /***********************************************************************************/
-  STATIC ATTRIBUTE(unused) _Output Void hefsi_rotate_tree(Lba& start, DriveTrait* mnt) {
-    if (!start || !mnt) return;
-
-    HEFS_INDEX_NODE_DIRECTORY* cur =
-        (HEFS_INDEX_NODE_DIRECTORY*) RTL_ALLOCA(sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-    mnt->fPacket.fPacketLba     = start;
-    mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-    mnt->fPacket.fPacketContent = cur;
-
-    mnt->fInput(mnt->fPacket);
-
-    if (cur->fHashPath == 0) return;
-
-    HEFS_INDEX_NODE_DIRECTORY* sibling =
-        (HEFS_INDEX_NODE_DIRECTORY*) RTL_ALLOCA(sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-    mnt->fPacket.fPacketLba     = cur->fPrev;
-    mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-    mnt->fPacket.fPacketContent = sibling;
-
-    mnt->fInput(mnt->fPacket);
-
-    if (sibling->fHashPath == 0) return;
-
-    auto child_sibling = sibling->fChild;
-    auto child_cur     = cur->fChild;
-
-    cur->fChild     = child_sibling;
-    sibling->fChild = child_cur;
-
-    sibling->fChecksum = ke_calculate_crc32((Char*) sibling, sizeof(HEFS_INDEX_NODE_DIRECTORY));
-    cur->fChecksum     = ke_calculate_crc32((Char*) cur, sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-    mnt->fPacket.fPacketLba     = cur->fParent;
-    mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-    mnt->fPacket.fPacketContent = sibling;
-
-    mnt->fOutput(mnt->fPacket);
-
-    mnt->fPacket.fPacketLba     = start;
-    mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-    mnt->fPacket.fPacketContent = cur;
-
-    mnt->fOutput(mnt->fPacket);
-
-    HEFS_INDEX_NODE_DIRECTORY* sibling_child =
-        (HEFS_INDEX_NODE_DIRECTORY*) RTL_ALLOCA(sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-    mnt->fPacket.fPacketLba     = child_sibling;
-    mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-    mnt->fPacket.fPacketContent = sibling_child;
-
-    mnt->fInput(mnt->fPacket);
-
-    sibling_child->fParent = cur->fParent;
-
-    sibling_child->fChecksum =
-        ke_calculate_crc32((Char*) sibling, sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-    mnt->fOutput(mnt->fPacket);
-
-    HEFS_INDEX_NODE_DIRECTORY* cur_child =
-        (HEFS_INDEX_NODE_DIRECTORY*) RTL_ALLOCA(sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-    mnt->fPacket.fPacketLba     = child_cur;
-    mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-    mnt->fPacket.fPacketContent = cur_child;
-
-    mnt->fInput(mnt->fPacket);
-
-    cur_child->fParent = start;
-
-    cur_child->fChecksum = ke_calculate_crc32((Char*) sibling, sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-    mnt->fOutput(mnt->fPacket);
-
-    kout << "RB-Tree has been rotated.\r";
+  /// @brief Bytes the file's extent can hold (see hefs_extent_len), 0 when it has none.
+  static UInt64 hefs_capacity(const HEFS_INDEX_NODE& node) {
+    if (hefs_data_offset(node) == 0) return 0;
+    return hefs_extent_len(node.fSize);
   }
 
-  /// @brief Alllocate IND from boot node.
-  /// @param boot The boot node of the filesystem.
-  /// @param mnt The mnt to read from.
-  /// @param dir_name The name of the directory.
-  /// @param dir_name The parent of the directory.
-  /// @param flags Directory flags.
-  /// @param delete_or_create Delete or create directory.
-  STATIC _Output BOOL hefsi_update_ind_status(HEFS_BOOT_NODE* boot, DriveTrait* mnt,
-                                              const Utf8Char* dir_name, UInt16 flags,
-                                              const BOOL delete_or_create) {
-    if (mnt && boot) {
-      HEFS_INDEX_NODE_DIRECTORY* tmpdir =
-          (HEFS_INDEX_NODE_DIRECTORY*) mm_alloc_ptr(sizeof(HEFS_INDEX_NODE_DIRECTORY), Yes, No);
+  /// @brief Finds the first free node slot in [start, end).
+  template <typename Node>
+  static UInt64 hefs_find_free_slot(DriveTrait* mnt, UInt64 start, UInt64 end) {
+    for (UInt64 offset = start; offset + kOpenHeFSBlockLen <= end; offset += kOpenHeFSBlockLen) {
+      Node node{};
 
-      auto start           = boot->fStartIND;
-      auto prev_location   = start;
-      auto parent_location = 0UL;
-
-      MUST_PASS(boot->fStartIND > mnt->fLbaStart);
-
-      while (YES) {
-        auto prev_start = start;
-
-        if (start)
-          mnt->fPacket.fPacketLba = start;
-        else
-          mnt->fPacket.fPacketLba = prev_location + sizeof(HEFS_INDEX_NODE_DIRECTORY);
-
-        mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-        mnt->fPacket.fPacketContent = tmpdir;
-
-        mnt->fInput(mnt->fPacket);
-
-        BOOL expr = NO;
-
-        if (!delete_or_create) {
-          expr = (!tmpdir->fCreated && tmpdir->fDeleted) || tmpdir->fHashPath == 0;
-        } else {
-          expr =
-              tmpdir->fCreated && !tmpdir->fDeleted && hefsi_hash_64(dir_name) == tmpdir->fHashPath;
-        }
-
-        if (expr) {
-          HEFS_INDEX_NODE_DIRECTORY* dirent =
-              (HEFS_INDEX_NODE_DIRECTORY*) mm_alloc_ptr(sizeof(HEFS_INDEX_NODE_DIRECTORY), Yes, No);
-
-          rt_set_memory(dirent, 0, sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-          dirent->fHashPath   = delete_or_create ? 0UL : hefsi_hash_64(dir_name);
-          dirent->fAccessed   = 0UL;
-          dirent->fCreated    = delete_or_create ? 0UL : 1UL;
-          dirent->fDeleted    = delete_or_create ? 1UL : 0UL;
-          dirent->fModified   = 0UL;
-          dirent->fEntryCount = 0UL;
-
-          dirent->fReserved = 0;
-          dirent->fFlags    = flags;
-          dirent->fChecksum = 0;
-
-          dirent->fEntryCount = 0;
-
-          if (parent_location) {
-            HEFS_INDEX_NODE_DIRECTORY* tmpend =
-                (HEFS_INDEX_NODE_DIRECTORY*) RTL_ALLOCA(sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-            mnt->fPacket.fPacketLba     = parent_location;
-            mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-            mnt->fPacket.fPacketContent = tmpend;
-
-            mnt->fInput(mnt->fPacket);
-
-            if (tmpend->fChecksum !=
-                ke_calculate_crc32((Char*) tmpend, sizeof(HEFS_INDEX_NODE_DIRECTORY)))
-              ke_stop(RUNTIME_CHECK_FILESYSTEM, "OpenHeFS: Bad CRC32 value aborting.");
-
-            if (delete_or_create)
-              --tmpend->fEntryCount;
-            else
-              ++tmpend->fEntryCount;
-
-            tmpend->fChecksum =
-                ke_calculate_crc32((Char*) tmpend, sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-            mnt->fOutput(mnt->fPacket);
-
-            auto child_first = tmpend->fChild;
-
-            while (YES) {
-              mnt->fPacket.fPacketLba     = child_first;
-              mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-              mnt->fPacket.fPacketContent = tmpend;
-
-              mnt->fInput(mnt->fPacket);
-
-              if ((!tmpend->fCreated && tmpend->fDeleted) || tmpend->fHashPath == 0) {
-                start = child_first;
-                break;
-              }
-
-              child_first += sizeof(HEFS_INDEX_NODE_DIRECTORY);
-
-              if (child_first == 0UL || child_first >= boot->fEndIND) break;
-            }
-          }
-
-          dirent->fNext   = tmpdir->fNext;
-          dirent->fPrev   = tmpdir->fPrev;
-          dirent->fParent = tmpdir->fParent;
-          dirent->fChild  = tmpdir->fChild;
-          dirent->fColor  = tmpdir->fColor;
-
-          if (dirent->fColor == 0) {
-            dirent->fColor = dirent->fNext ? kOpenHeFSRed : kOpenHeFSBlack;
-          }
-
-          if (dirent->fPrev == 0) {
-            dirent->fPrev = boot->fStartIND;
-          }
-
-          if (dirent->fParent == 0) {
-            dirent->fParent = boot->fStartIND;
-          }
-
-          if (tmpdir->fChild == 0) {
-            auto child = dirent->fNext + sizeof(HEFS_INDEX_NODE_DIRECTORY);
-
-            HEFS_INDEX_NODE_DIRECTORY* tmpend =
-                (HEFS_INDEX_NODE_DIRECTORY*) RTL_ALLOCA(sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-            while (YES) {
-              mnt->fPacket.fPacketLba     = child;
-              mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-              mnt->fPacket.fPacketContent = tmpend;
-
-              mnt->fInput(mnt->fPacket);
-
-              if ((!tmpend->fCreated && tmpend->fDeleted) || tmpdir->fHashPath == 0) {
-                break;
-              }
-
-              child += sizeof(HEFS_INDEX_NODE_DIRECTORY);
-              if (child > boot->fEndIND) break;
-            }
-
-            dirent->fColor = kOpenHeFSRed;
-            dirent->fChild = child;
-
-            if (child > boot->fEndIND) dirent->fChild = boot->fStartIND;
-          }
-
-          for (SizeT index = 0UL; index < kOpenHeFSSliceCount; ++index) {
-            dirent->fINSlices[index] = 0UL;
-          }
-
-          dirent->fChecksum = ke_calculate_crc32((Char*) dirent, sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-          mnt->fPacket.fPacketLba     = prev_start;
-          mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-          mnt->fPacket.fPacketContent = dirent;
-
-          mnt->fOutput(mnt->fPacket);
-
-          err_global_get() = kErrorSuccess;
-
-          mm_free_ptr(dirent);
-          mm_free_ptr(tmpdir);
-
-          if (!delete_or_create)
-            ++boot->fINDCount;
-          else
-            --boot->fINDCount;
-
-          boot->fChecksum = ke_calculate_crc32((Char*) boot, sizeof(HEFS_BOOT_NODE));
-
-          mnt->fPacket.fPacketLba     = mnt->fLbaStart;
-          mnt->fPacket.fPacketSize    = sizeof(HEFS_BOOT_NODE);
-          mnt->fPacket.fPacketContent = boot;
-
-          mnt->fOutput(mnt->fPacket);
-
-          return YES;
-        }
-
-        prev_location = start;
-
-        start += sizeof(HEFS_INDEX_NODE_DIRECTORY);
-        if (start > boot->fEndIND || start == 0) break;
-      }
-
-      err_global_get() = kErrorDisk;
-      mm_free_ptr(tmpdir);
-      tmpdir = nullptr;
-
-      return NO;
+      if (!hefs_read(mnt, offset, &node, sizeof(Node))) return 0;
+      if (node.fHashPath == 0) return offset;
     }
 
     err_global_get() = kErrorDiskIsFull;
-    return NO;
+    return 0;
   }
 
-  /// @brief Get the index node of a file or directory.
-  /// @param boot The boot node of the filesystem.
-  /// @param mnt The mnt to read from.
-  /// @param dir_name The name of the directory.
-  /// @param file_name The name of the file.
-  /// @param kind The kind of the file (regular, directory, block, character, FIFO, socket, symbolic
-  /// link, unknown).
-  STATIC ATTRIBUTE(unused) _Output HEFS_INDEX_NODE* hefsi_fetch_in(HEFS_BOOT_NODE* boot,
-                                                                   DriveTrait*     mnt,
-                                                                   const Utf8Char* dir_name,
-                                                                   const Utf8Char* file_name,
-                                                                   UInt8           kind) {
-    if (mnt && boot) {
-      if (boot->fStartIND > boot->fEndIND) return nullptr;
-      if (boot->fStartIN > boot->fEndIN) return nullptr;
+  static Bool hefs_zero_region(DriveTrait* mnt, UInt64 start, UInt64 end) {
+    UInt8* zeros = static_cast<UInt8*>(mm_alloc_ptr(kOpenHeFSZeroChunk, Yes, No));
+    if (!zeros) return NO;
 
-      auto             start = boot->fStartIND;
-      HEFS_INDEX_NODE* node  = new HEFS_INDEX_NODE();
+    rt_set_memory(zeros, 0, kOpenHeFSZeroChunk);
 
-      HEFS_INDEX_NODE_DIRECTORY* dir =
-          (HEFS_INDEX_NODE_DIRECTORY*) mm_alloc_ptr(sizeof(HEFS_INDEX_NODE_DIRECTORY), Yes, No);
+    Bool good = YES;
 
-      while (YES) {
-        if (err_global_get() == kErrorDiskIsCorrupted) {
-          delete dir;
-          dir = nullptr;
-
-          delete node;
-          node = nullptr;
-
-          return nullptr;
-        }
-
-        mnt->fPacket.fPacketLba     = start;
-        mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-        mnt->fPacket.fPacketContent = dir;
-
-        mnt->fInput(mnt->fPacket);
-
-        (Void)(kout << hex_number(hefsi_hash_64(dir_name)) << kendl);
-        (Void)(kout << hex_number(dir->fHashPath) << kendl);
-
-        if (dir->fHashPath == 0) break;
-
-        if (hefsi_hash_64(dir_name) == dir->fHashPath) {
-          for (SizeT inode_index = 0UL; inode_index < kOpenHeFSSliceCount; ++inode_index) {
-            mnt->fPacket.fPacketLba     = dir->fINSlices[inode_index];
-            mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE);
-            mnt->fPacket.fPacketContent = node;
-
-            mnt->fInput(mnt->fPacket);
-
-            (Void)(kout << hex_number(hefsi_hash_64(file_name)) << kendl);
-            (Void)(kout << hex_number(node->fHashPath) << kendl);
-
-            if (hefsi_hash_64(file_name) == node->fHashPath && node->fKind == kind) {
-              delete dir;
-              dir = nullptr;
-
-              return node;
-            }
-          }
-        }
-
-        /// @note the sibling links are all stamped with fStartIND, walking them
-        /// never advances. Scan the IND region instead.
-        start += sizeof(HEFS_INDEX_NODE_DIRECTORY);
-
-        if (start >= boot->fEndIND) break;
-      }
-
-      delete node;
-      node = nullptr;
-
-      delete dir;
-      dir = nullptr;
+    for (UInt64 offset = start; offset < end && good; offset += kOpenHeFSZeroChunk) {
+      const UInt64 len = end - offset < kOpenHeFSZeroChunk ? end - offset : kOpenHeFSZeroChunk;
+      good             = hefs_write(mnt, offset, zeros, static_cast<SizeT>(len));
     }
 
-    kout << "Error: Failed to find IN.\r";
-
-    err_global_get() = kErrorFileNotFound;
-
-    return nullptr;
+    mm_free_ptr(zeros);
+    return good;
   }
 
-  STATIC ATTRIBUTE(unused) _Output BOOL
-      hefsi_update_in_status(HEFS_BOOT_NODE* boot, DriveTrait* mnt, const Utf8Char* dir_name,
-                             HEFS_INDEX_NODE* node, BOOL delete_or_create) {
-    if (!boot || !mnt || !node) return NO;
+  static Bool hefs_check_name(const Utf8Char* name) {
+    if (!name || *name == 0 || urt_string_len(name) > kOpenHeFSFileNameLen) return NO;
+    if (KStringBuilder::Equals(name, kOpenHeFSSearchAllStr)) return NO;
 
-    auto start = boot->fStartIND;
-
-    if (start > boot->fEndIND) return NO;
-    if (boot->fStartIN > boot->fEndIN) return NO;
-    ;
-    if (boot->fStartBlock > boot->fEndBlock) return NO;
-
-    if (mnt) {
-      HEFS_INDEX_NODE_DIRECTORY* dir =
-          (HEFS_INDEX_NODE_DIRECTORY*) mm_alloc_ptr(sizeof(HEFS_INDEX_NODE_DIRECTORY), Yes, No);
-
-      auto hash_file = node->fHashPath;
-
-      while (YES) {
-        mnt->fPacket.fPacketLba     = start;
-        mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-        mnt->fPacket.fPacketContent = dir;
-
-        mnt->fInput(mnt->fPacket);
-
-        (Void)(kout << hex_number(hefsi_hash_64(dir_name)) << kendl);
-        (Void)(kout << hex_number(dir->fHashPath) << kendl);
-
-        if (hefsi_hash_64(dir_name) == dir->fHashPath) {
-          for (SizeT inode_index = 0UL; inode_index < kOpenHeFSSliceCount; ++inode_index) {
-            if (dir->fINSlices[inode_index] == 0 && !delete_or_create) {
-              dir->fINSlices[inode_index] = boot->fStartIN;
-
-              ++dir->fEntryCount;
-
-              dir->fChecksum = ke_calculate_crc32((Char*) dir, sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-              mnt->fPacket.fPacketLba     = start;
-              mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-              mnt->fPacket.fPacketContent = dir;
-
-              mnt->fOutput(mnt->fPacket);
-
-              auto lba = dir->fINSlices[inode_index];
-
-              node->fOffsetSliceLow  = (UInt32) (boot->fStartBlock);
-              node->fOffsetSliceHigh = (UInt32) (boot->fStartBlock >> 32);
-
-              node->fChecksum = ke_calculate_crc32((Char*) node, sizeof(HEFS_INDEX_NODE));
-
-              mnt->fPacket.fPacketLba     = lba;
-              mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE);
-              mnt->fPacket.fPacketContent = node;
-
-              mnt->fOutput(mnt->fPacket);
-
-              boot->fStartIN += sizeof(HEFS_INDEX_NODE);
-              boot->fStartBlock += kOpenHeFSBlockLen;
-
-              boot->fChecksum = ke_calculate_crc32((Char*) boot, sizeof(HEFS_BOOT_NODE));
-
-              mnt->fPacket.fPacketLba     = mnt->fLbaStart;
-              mnt->fPacket.fPacketSize    = sizeof(HEFS_BOOT_NODE);
-              mnt->fPacket.fPacketContent = boot;
-
-              mnt->fOutput(mnt->fPacket);
-
-              mm_free_ptr(dir);
-
-              return YES;
-            } else if (dir->fINSlices[inode_index] != 0 && delete_or_create) {
-              auto lba = dir->fINSlices[inode_index];
-
-              HEFS_INDEX_NODE tmp_node{};
-
-              mnt->fPacket.fPacketLba     = lba;
-              mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE);
-              mnt->fPacket.fPacketContent = &tmp_node;
-
-              mnt->fInput(mnt->fPacket);
-
-              if (tmp_node.fHashPath != hash_file) {
-                continue;
-              }
-
-              node->fOffsetSliceLow  = 0;
-              node->fOffsetSliceHigh = 0;
-
-              /// @note the cursors are bump allocators, rewinding them here hands the next
-              /// create an inode and a block that a live file still owns. Leak until there
-              /// is a free list.
-
-              boot->fChecksum = ke_calculate_crc32((Char*) boot, sizeof(HEFS_BOOT_NODE));
-
-              mnt->fPacket.fPacketLba     = mnt->fLbaStart;
-              mnt->fPacket.fPacketSize    = sizeof(HEFS_BOOT_NODE);
-              mnt->fPacket.fPacketContent = boot;
-
-              mnt->fOutput(mnt->fPacket);
-
-              mnt->fPacket.fPacketLba     = lba;
-              mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE);
-              mnt->fPacket.fPacketContent = node;
-
-              mnt->fOutput(mnt->fPacket);
-
-              dir->fINSlices[inode_index] = 0;
-
-              if (dir->fEntryCount) --dir->fEntryCount;
-
-              dir->fChecksum = ke_calculate_crc32((Char*) dir, sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-              mnt->fPacket.fPacketLba     = start;
-              mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-              mnt->fPacket.fPacketContent = dir;
-
-              mnt->fOutput(mnt->fPacket);
-
-              mm_free_ptr(dir);
-              dir = nullptr;
-
-              return YES;
-            }
-          }
-        }
-
-        start += sizeof(HEFS_INDEX_NODE_DIRECTORY);
-        if (start > boot->fEndIND || start == 0) break;
-      }
-
-      if (dir) mm_free_ptr(dir);
-      dir = nullptr;
-
-      err_global_get() = kErrorFileNotFound;
-      return NO;
+    for (SizeT index = 0; name[index] != 0; ++index) {
+      if (name[index] == kOpenHeFSSeparator) return NO;
     }
 
-    err_global_get() = kErrorDiskIsFull;
-    return NO;
-  }
-
-  /// @brief Balance RB-Tree of the filesystem.
-  /// @param boot The boot node of the filesystem.
-  /// @param mnt The mnt to read/write from.
-  /// @return Status, see err_global_get().
-  STATIC ATTRIBUTE(unused) _Output BOOL hefsi_balance_ind(HEFS_BOOT_NODE* boot, DriveTrait* mnt) {
-    if (mnt && boot) {
-      HEFS_INDEX_NODE_DIRECTORY* dir =
-          (HEFS_INDEX_NODE_DIRECTORY*) RTL_ALLOCA(sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-      auto start = boot->fStartIND;
-
-      if (start == 0) return NO;
-
-      while (YES) {
-        if (start == 0UL || start > boot->fEndIND) break;
-
-        mnt->fPacket.fPacketLba     = start;
-        mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-        mnt->fPacket.fPacketContent = dir;
-
-        mnt->fInput(mnt->fPacket);
-
-        if (!mnt->fPacket.fPacketGood) {
-          err_global_get() = kErrorDiskIsCorrupted;
-
-          return NO;
-        }
-
-        if (start == boot->fStartIND) {
-          dir->fColor = kOpenHeFSBlack;
-
-          mnt->fPacket.fPacketLba     = start;
-          mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-          mnt->fPacket.fPacketContent = dir;
-
-          mnt->fOutput(mnt->fPacket);
-        }
-
-        if (dir->fColor == kOpenHeFSBlack && dir->fChild != 0UL) {
-          dir->fColor = kOpenHeFSRed;
-          hefsi_rotate_tree(start, mnt);
-        } else if (dir->fColor == kOpenHeFSBlack && dir->fChild == 0UL) {
-          dir->fColor = kOpenHeFSBlack;
-
-          mnt->fPacket.fPacketLba     = start;
-          mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-          mnt->fPacket.fPacketContent = dir;
-
-          mnt->fOutput(mnt->fPacket);
-        }
-
-        if (ke_calculate_crc32((Char*) dir, sizeof(HEFS_INDEX_NODE_DIRECTORY)) != dir->fChecksum) {
-          dir->fChecksum = ke_calculate_crc32((Char*) dir, sizeof(HEFS_INDEX_NODE_DIRECTORY));
-
-          mnt->fPacket.fPacketLba     = start;
-          mnt->fPacket.fPacketSize    = sizeof(HEFS_INDEX_NODE_DIRECTORY);
-          mnt->fPacket.fPacketContent = dir;
-
-          mnt->fOutput(mnt->fPacket);
-        }
-
-        start += sizeof(HEFS_INDEX_NODE_DIRECTORY);
-      }
-
-      err_global_get() = kErrorSuccess;
-      return YES;
-    }
-
-    err_global_get() = kErrorDisk;
-    return NO;
-  }
-} // namespace Detail
-} // namespace Ne::Kernel
-
-/// @note OpenHeFS will allocate inodes and ind in advance, to avoid having to allocate them in
-/// real-time.
-/// @note This is certainly take longer to format a disk with it, but worth-it in the long run.
-
-namespace Ne::Kernel {
-/// @brief Make a EPM+OpenHeFS mnt out of the disk.
-/// @param mnt The mnt to write on.
-/// @return If it was sucessful, see err_local_get().
-_Output Bool HeFileSystemParser::Format(_Input _Output DriveTrait* mnt, _Input const Int32 flags,
-                                        _Input const Utf8Char* vol_name) {
-  if (!mnt) return NO;
-
-  // Verify Disk.
-  mnt->fVerify(mnt->fPacket);
-
-  // if disk isn't good, then error out.
-  if (false == mnt->fPacket.fPacketGood) {
-    err_global_get() = kErrorDiskIsCorrupted;
-    return NO;
-  }
-
-  if (drv_std_get_size() < kOpenHeFSMinimumDiskSize) {
-    (Void)(kout << "OpenHeFS recommends at least 128 GiB of free space." << kendl);
-  }
-
-  HEFS_BOOT_NODE* boot = (HEFS_BOOT_NODE*) RTL_ALLOCA(sizeof(HEFS_BOOT_NODE));
-
-  mnt->fPacket.fPacketLba     = mnt->fLbaStart;
-  mnt->fPacket.fPacketSize    = sizeof(HEFS_BOOT_NODE);
-  mnt->fPacket.fPacketContent = boot;
-
-  mnt->fInput(mnt->fPacket);
-
-  if (!mnt->fPacket.fPacketGood) {
-    err_global_get() = kErrorDiskIsCorrupted;
-
-    return NO;
-  }
-
-  // Check if the disk is already formatted.
-
-  if (KStringBuilder::Equals(boot->fMagic, kOpenHeFSMagic) && boot->fVersion == kOpenHeFSVersion) {
-    if (ke_calculate_crc32((Char*) boot, sizeof(HEFS_BOOT_NODE)) != boot->fChecksum &&
-        boot->fChecksum > 0) {
-      err_global_get() = kErrorDiskIsCorrupted;
-      return NO;
-    }
-
-    err_global_get() = kErrorSuccess;
     return YES;
   }
 
-  if (ke_calculate_crc32((Char*) boot, sizeof(HEFS_BOOT_NODE)) != boot->fChecksum &&
-      boot->fChecksum > 0) {
-    err_global_get() = kErrorDiskIsCorrupted;
-    return NO;
+  static Bool hefs_check_dir(const Utf8Char* dir) {
+    if (!dir || dir[0] != kOpenHeFSSeparator || urt_string_len(dir) > kOpenHeFSFileNameLen)
+      return NO;
+    return !KStringBuilder::Equals(dir, kOpenHeFSSearchAllStr);
   }
 
-  rt_copy_memory_safe((VoidPtr) "fs/hefs-packet", mnt->fPacket.fPacketMime,
-                      rt_string_len("fs/hefs-packet"), sizeof(mnt->fPacket.fPacketMime));
+  /// @brief Reads the boot node and the directory named by dir.
+  static Bool hefs_open_dir(DriveTrait* mnt, const Utf8Char* dir, HEFS_BOOT_NODE& boot,
+                            UInt64& dir_off, HEFS_INDEX_NODE_DIRECTORY& dirent) {
+    if (!hefs_read_boot(mnt, boot)) return NO;
 
-  urt_copy_memory((VoidPtr) vol_name, boot->fVolName, urt_string_len(vol_name) + 1);
-  rt_copy_memory_safe((VoidPtr) kOpenHeFSMagic, boot->fMagic, kOpenHeFSMagicLen - 1,
-                      sizeof(boot->fMagic));
+    dir_off = hefs_ind_find(mnt, boot, hefs_hash_path(dir));
 
-  if (mnt->fLbaStart > mnt->fLbaEnd) {
-    err_global_get() = kErrorDiskIsCorrupted;
+    if (dir_off == 0) {
+      if (err_global_get() == kErrorSuccess) err_global_get() = kErrorDirectoryNotFound;
+      return NO;
+    }
 
-    return NO;
+    return hefs_read_dir(mnt, dir_off, dirent);
   }
+  /// @brief Holds a metadata transaction open for one operation; aborts unless committed.
+  class HeFSTxnScope final {
+  public:
+    explicit HeFSTxnScope(DriveTrait* mnt) : fOpen(hefs_txn_begin(mnt)) {}
 
-  boot->fBadSectors = 0;
+    ~HeFSTxnScope() {
+      if (fOpen && !fDone) hefs_txn_abort();
+    }
 
-  boot->fSectorCount = drv_std_get_sector_count();
-  boot->fSectorSize  = mnt->fSectorSz;
+    NE_COPY_DELETE(HeFSTxnScope)
 
-  MUST_PASS(boot->fSectorSize);
+    Bool IsOpen() const { return fOpen; }
 
-  /// @note all OpenHeFS strucutres are equal to 512, so here it's fine, unless fSectoSize is 2048.
-  const SizeT max_lba = (drv_std_get_size()) / boot->fSectorSize;
+    Bool Commit() {
+      fDone = YES;
+      return fOpen && hefs_txn_commit();
+    }
 
-  const SizeT dir_max   = max_lba / 300; // 5% for directory inodes
-  const SizeT inode_max = max_lba / 400; // 5% for inodes
+  private:
+    Bool fOpen{NO};
+    Bool fDone{NO};
+  };
 
-  boot->fStartIND = mnt->fLbaStart + kOpenHeFSINDStartOffset;
-  boot->fEndIND   = boot->fStartIND + dir_max;
+  const Utf8Char* kDefaultDirs[] = {u8"/",      u8"/boot", u8"/system", u8"/network", u8"/devices",
+                                    u8"/media", u8"/dev",  u8"/mnt",    u8"/mnt/c"};
+} // namespace Detail
 
-  boot->fStartIN = boot->fEndIND;
-  boot->fEndIN   = boot->fStartIN + inode_max;
+/// @brief Creates whichever default directories are missing, e.g. after a crash mid-format.
+static Bool hefs_ensure_default_dirs(HeFileSystemParser& parser, DriveTrait* mnt) {
+  for (const Utf8Char* dir : Detail::kDefaultDirs) {
+    HEFS_BOOT_NODE boot{};
+    if (!Detail::hefs_read_boot(mnt, boot)) return NO;
 
-  boot->fStartBlock = boot->fEndIN;
-  boot->fEndBlock   = drv_std_get_size();
+    if (Detail::hefs_ind_find(mnt, boot, Detail::hefs_hash_path(dir)) != 0) continue;
+    if (err_global_get() == kErrorDiskIsCorrupted) return NO;
 
-  boot->fINDCount = 0;
-
-  boot->fDiskSize   = drv_std_get_size();
-  boot->fDiskStatus = kOpenHeFSStatusUnlocked;
-
-  boot->fDiskFlags = flags;
-
-  if (mnt->fKind & kMassStorageDrive) {
-    boot->fDiskKind = kOpenHeFSMassStorageDevice;
-  } else if (mnt->fKind & kOpenHeFSOpticalDrive) {
-    boot->fDiskKind = kOpenHeFSOpticalDrive;
-  } else {
-    boot->fDiskKind = kOpenHeFSUnknown;
-  }
-
-  boot->fVersion = kOpenHeFSVersion;
-
-  boot->fVID = kOpenHeFSInvalidVID;
-
-  boot->fChecksum = ke_calculate_crc32((Char*) boot, sizeof(HEFS_BOOT_NODE));
-
-  mnt->fPacket.fPacketLba     = mnt->fLbaStart;
-  mnt->fPacket.fPacketSize    = sizeof(HEFS_BOOT_NODE);
-  mnt->fPacket.fPacketContent = boot;
-
-  mnt->fOutput(mnt->fPacket);
-
-#if defined(__NE_VERBOSE_HEFS__)
-  (Void)(kout << "Protocol: " << mnt->fProtocol() << kendl);
-  (Void)(kout8 << u8"Volume Name: " << boot->fVolName << kendl8);
-  (Void)(kout << "Start IND: " << hex_number(boot->fStartIND) << kendl);
-  (Void)(kout << "End IND: " << hex_number(boot->fEndIND) << kendl);
-  (Void)(kout << "Start IN: " << hex_number(boot->fStartIN) << kendl);
-  (Void)(kout << "End IN: " << hex_number(boot->fEndIN) << kendl);
-  (Void)(kout << "Start Block: " << hex_number(boot->fStartBlock) << kendl);
-  (Void)(kout << "End Block: " << hex_number(boot->fEndBlock) << kendl);
-  (Void)(kout << "Number of IND: " << hex_number(boot->fINDCount) << kendl);
-  (Void)(kout << "Sector Size: " << hex_number(boot->fSectorSize) << kendl);
-  (Void)(kout << "Drive Kind: " << Detail::hefs_drive_kind_to_string(boot->fDiskKind) << kendl);
-#endif
-
-  if (!mnt->fPacket.fPacketGood) {
-    err_global_get() = kErrorDiskIsCorrupted;
-    return NO;
-  }
-
-  /// TODO: Better way to create default directories than before.
-  const Utf8Char* kFileMap[] = {u8"/",        u8"/boot",          u8"/system", u8"/network",
-                                u8"/devices", u8"/media",         u8"/dev",    u8"/mnt",
-                                u8"/mnt/c",   (Utf8Char*) nullptr};
-
-  for (SizeT i = 0UL; kFileMap[i] != nullptr; ++i) {
-    this->CreateINodeDirectory(mnt, kOpenHeFSActiveEncoding, kFileMap[i]);
+    if (!parser.CreateINodeDirectory(mnt, kOpenHeFSActiveEncoding, dir)) return NO;
   }
 
   err_global_get() = kErrorSuccess;
-
   return YES;
 }
 
-/// @brief Create a new directory on the disk.
-/// @param mnt The mnt to write on.
-/// @param flags The flags to use.
-/// @param dir The directory to create the file in.
-/// @return If it was sucessful, see err_local_get().
+_Output Bool HeFileSystemParser::Recover(_Input DriveTrait* mnt) {
+  if (!mnt) return NO;
+  return Detail::hefs_journal_replay(mnt);
+}
+
+/// @brief Make an OpenHeFS volume out of the partition, unless one of this version is already
+/// there.
+/// @return If it was sucessful, see err_global_get().
+_Output Bool HeFileSystemParser::Format(_Input _Output DriveTrait* mnt, _Input const Int32 flags,
+                                        _Input const Utf8Char* vol_name) {
+  if (!mnt || !vol_name) return NO;
+
+  err_global_get() = kErrorSuccess;
+
+  if (mnt->fVerify) {
+    mnt->fVerify(mnt->fPacket);
+
+    if (!mnt->fPacket.fPacketGood) {
+      err_global_get() = kErrorDiskIsCorrupted;
+      return NO;
+    }
+  }
+
+  /// @note Replay first: the boot node itself may be in a committed, unapplied transaction.
+  if (!this->Recover(mnt)) return NO;
+
+  HEFS_BOOT_NODE boot{};
+
+  if (Detail::hefs_read_boot(mnt, boot)) return hefs_ensure_default_dirs(*this, mnt);
+
+  /// @note A current-version volume that fails its checksum is corrupted, not blank: refuse
+  /// to format over it. Other versions are reformatted (see kOpenHeFSVersion).
+  if (err_global_get() == kErrorDiskIsCorrupted) return NO;
+
+  err_global_get() = kErrorSuccess;
+
+  const UInt64 size = mnt->fLbaEnd > mnt->fLbaStart
+                          ? (mnt->fLbaEnd - mnt->fLbaStart) * mnt->fSectorSz
+                          : drv_std_get_size();
+
+  if (size < kOpenHeFSMinimumDiskSize) {
+    (Void)(kout << "OpenHeFS recommends at least 128 GiB of free space." << kendl);
+  }
+
+  const UInt64 dir_len = Detail::hefs_round_up(size / kOpenHeFSDirRatio, kOpenHeFSBlockLen);
+  const UInt64 in_len  = Detail::hefs_round_up(size / kOpenHeFSINodeRatio, kOpenHeFSBlockLen);
+
+  rt_set_memory(&boot, 0, sizeof(HEFS_BOOT_NODE));
+
+  boot.fJournalLBA = kOpenHeFSJournalOffset;
+  boot.fStartIND   = kOpenHeFSJournalOffset + kOpenHeFSJournalLen;
+  boot.fEndIND     = boot.fStartIND + dir_len;
+  boot.fStartIN    = boot.fEndIND;
+  boot.fEndIN      = boot.fStartIN + in_len;
+
+  /// @note The bitmap is sized for every cluster after the inodes, a slight over-estimate.
+  const UInt64 max_clusters = size > boot.fEndIN ? (size - boot.fEndIN) / kOpenHeFSClusterLen : 0;
+  const UInt64 bitmap_len   = Detail::hefs_round_up((max_clusters + 7) / 8, kOpenHeFSBlockLen);
+
+  boot.fBitmap     = boot.fEndIN;
+  boot.fStartBlock = Detail::hefs_round_up(boot.fBitmap + bitmap_len, kOpenHeFSClusterLen);
+
+  const UInt64 clusters =
+      size > boot.fStartBlock ? (size - boot.fStartBlock) / kOpenHeFSClusterLen : 0;
+
+  boot.fEndBlock     = boot.fStartBlock + clusters * kOpenHeFSClusterLen;
+  boot.fFreeClusters = clusters;
+  boot.fAllocHint    = 0;
+
+  if (dir_len < kOpenHeFSMinDirNodes * kOpenHeFSBlockLen ||
+      in_len < kOpenHeFSMinINodes * kOpenHeFSBlockLen || clusters < kOpenHeFSMinINodes) {
+    kout << "OpenHeFS: Error: Partition is too small to format.\r";
+    err_global_get() = kErrorDiskIsFull;
+    return NO;
+  }
+
+  /// @note Zeroing from the journal on clears its header, so no stale transaction survives.
+  if (!Detail::hefs_zero_region(mnt, kOpenHeFSJournalOffset, boot.fStartBlock)) return NO;
+
+  rt_copy_memory_safe((VoidPtr) kOpenHeFSMagic, boot.fMagic, kOpenHeFSMagicLen - 1,
+                      sizeof(boot.fMagic));
+  urt_copy_memory((VoidPtr) vol_name, boot.fVolName,
+                  urt_string_len(vol_name) < kOpenHeFSPartNameLen ? urt_string_len(vol_name)
+                                                                  : kOpenHeFSPartNameLen - 1);
+
+  boot.fVersion     = kOpenHeFSVersion;
+  boot.fSectorSize  = mnt->fSectorSz;
+  boot.fSectorCount = size / mnt->fSectorSz;
+  boot.fDiskSize    = size;
+  boot.fDiskStatus  = kOpenHeFSStatusUnlocked;
+  boot.fDiskFlags   = flags;
+  boot.fEncoding    = kOpenHeFSActiveEncoding;
+  boot.fVID         = kOpenHeFSInvalidVID;
+  boot.fDiskKind = (mnt->fKind & kMassStorageDrive) ? kOpenHeFSMassStorageDevice : kOpenHeFSUnknown;
+
+  if (!Detail::hefs_write_boot(mnt, boot)) return NO;
+
+  return hefs_ensure_default_dirs(*this, mnt);
+}
+
+/// @brief Creates or removes a directory node.
 _Output Bool HeFileSystemParser::INodeDirectoryCtlManip(_Input DriveTrait* mnt,
                                                         _Input const Int32 flags,
                                                         const Utf8Char*    dir,
                                                         const BOOL         delete_or_create) {
-  if (urt_string_len(dir) > kOpenHeFSFileNameLen) {
-    err_global_get() = kErrorDisk;
-    return NO;
-  }
-
-  HEFS_BOOT_NODE* boot = (HEFS_BOOT_NODE*) mm_alloc_ptr(sizeof(HEFS_BOOT_NODE), Yes, No);
-
-  rt_copy_memory_safe((VoidPtr) "fs/hefs-packet", mnt->fPacket.fPacketMime,
-                      rt_string_len("fs/hefs-packet"), sizeof(mnt->fPacket.fPacketMime));
-
-  mnt->fPacket.fPacketLba     = mnt->fLbaStart;
-  mnt->fPacket.fPacketSize    = sizeof(HEFS_BOOT_NODE);
-  mnt->fPacket.fPacketContent = boot;
-
-  mnt->fInput(mnt->fPacket);
-
-  if (!KStringBuilder::Equals(boot->fMagic, kOpenHeFSMagic) || boot->fVersion != kOpenHeFSVersion) {
-    err_global_get() = kErrorDisk;
-    return YES;
-  }
-
-  if (!KStringBuilder::Equals(boot->fMagic, kOpenHeFSMagic) || boot->fVersion != kOpenHeFSVersion) {
-    err_global_get() = kErrorDiskIsCorrupted;
-
-    kout << "Invalid Boot Node, this can't continue!\r";
-
-    return NO;
-  }
-
-  if (KStringBuilder::Equals(dir, kOpenHeFSSearchAllStr)) {
-    kout << "Error: Invalid directory name.\r";
-
+  if (!mnt || !Detail::hefs_check_dir(dir)) {
     err_global_get() = kErrorInvalidData;
-
     return NO;
   }
 
-  if (Detail::hefsi_update_ind_status(boot, mnt, dir, flags, delete_or_create)) {
-    // todo: make it smarter for high-throughput.
-    Detail::hefsi_balance_ind(boot, mnt);
+  Detail::HeFSTxnScope txn(mnt);
+  if (!txn.IsOpen()) return NO;
 
-    mm_free_ptr((VoidPtr) boot);
-    return YES;
+  HEFS_BOOT_NODE boot{};
+  if (!Detail::hefs_read_boot(mnt, boot)) return NO;
+
+  const UInt64 hash     = Detail::hefs_hash_path(dir);
+  const UInt64 existing = Detail::hefs_ind_find(mnt, boot, hash);
+
+  if (existing == 0 && err_global_get() == kErrorDiskIsCorrupted) return NO;
+
+  if (delete_or_create) {
+    if (existing == 0) {
+      err_global_get() = kErrorDirectoryNotFound;
+      return NO;
+    }
+
+    HEFS_INDEX_NODE_DIRECTORY dirent{};
+    if (!Detail::hefs_read_dir(mnt, existing, dirent)) return NO;
+
+    /// @note Refuse to orphan files or subdirectories, and never remove the root.
+    if (dirent.fEntryCount != 0 || dirent.fSubdirCount != 0 || dirent.fParentHash == 0) {
+      err_global_get() = kErrorInvalidData;
+      return NO;
+    }
+
+    const UInt64 parent_off = Detail::hefs_ind_find(mnt, boot, dirent.fParentHash);
+    if (parent_off == 0) {
+      err_global_get() = kErrorDiskIsCorrupted;
+      return NO;
+    }
+
+    if (!Detail::hefs_dir_free_chain(mnt, boot, existing)) return NO;
+    if (!Detail::hefs_ind_remove(mnt, boot, existing)) return NO;
+
+    rt_set_memory(&dirent, 0, sizeof(HEFS_INDEX_NODE_DIRECTORY));
+    if (!Detail::hefs_write_dir(mnt, existing, dirent)) return NO;
+
+    HEFS_INDEX_NODE_DIRECTORY parent{};
+    if (!Detail::hefs_read_dir(mnt, parent_off, parent)) return NO;
+
+    if (parent.fSubdirCount == 0) {
+      err_global_get() = kErrorDiskIsCorrupted;
+      return NO;
+    }
+
+    --parent.fSubdirCount;
+    if (!Detail::hefs_write_dir(mnt, parent_off, parent)) return NO;
+
+    --boot.fINDCount;
+  } else {
+    if (existing != 0) {
+      err_global_get() = kErrorInvalidData;
+      return NO;
+    }
+
+    /// @note Every directory but the root needs an existing parent.
+    Utf8Char parent_path[kOpenHeFSFileNameLen + 1];
+    UInt64   parent_hash = 0;
+    UInt64   parent_off  = 0;
+
+    if (Detail::hefs_parent_path(dir, parent_path)) {
+      parent_hash = Detail::hefs_hash_path(parent_path);
+      parent_off  = Detail::hefs_ind_find(mnt, boot, parent_hash);
+
+      if (parent_off == 0) {
+        if (err_global_get() != kErrorDiskIsCorrupted) err_global_get() = kErrorDirectoryNotFound;
+        return NO;
+      }
+    }
+
+    const UInt64 slot =
+        Detail::hefs_find_free_slot<HEFS_INDEX_NODE_DIRECTORY>(mnt, boot.fStartIND, boot.fEndIND);
+    if (slot == 0) return NO;
+
+    HEFS_INDEX_NODE_DIRECTORY dirent{};
+    dirent.fHashPath   = hash;
+    dirent.fFlags      = static_cast<UInt32>(flags) & ~kOpenHeFSDirFlagContinuation;
+    dirent.fCreated    = YES;
+    dirent.fParentHash = parent_hash;
+
+    if (!Detail::hefs_write_dir(mnt, slot, dirent)) return NO;
+    if (!Detail::hefs_ind_insert(mnt, boot, slot)) return NO;
+
+    if (parent_off != 0) {
+      HEFS_INDEX_NODE_DIRECTORY parent{};
+      if (!Detail::hefs_read_dir(mnt, parent_off, parent)) return NO;
+
+      ++parent.fSubdirCount;
+      if (!Detail::hefs_write_dir(mnt, parent_off, parent)) return NO;
+    }
+
+    ++boot.fINDCount;
   }
 
-  mm_free_ptr((VoidPtr) boot);
-  return NO;
+  if (!Detail::hefs_write_boot(mnt, boot) || !txn.Commit()) return NO;
+
+  err_global_get() = kErrorSuccess;
+  return YES;
 }
 
 _Output Bool HeFileSystemParser::RemoveINodeDirectory(_Input DriveTrait* mnt,
@@ -994,239 +402,282 @@ _Output Bool HeFileSystemParser::CreateINode(_Input DriveTrait* mnt, _Input cons
   return this->INodeCtlManip(mnt, flags, dir, name, NO, kind);
 }
 
-_Output Bool HeFileSystemParser::INodeManip(_Input DriveTrait* mnt, VoidPtr block, SizeT block_sz,
-                                            const Utf8Char* dir, const Utf8Char* name,
-                                            const UInt8 kind, const BOOL is_input) {
-  if (urt_string_len(dir) > kOpenHeFSFileNameLen) {
-    err_global_get() = kErrorDisk;
-    return NO;
-  }
-
-  if (urt_string_len(name) > kOpenHeFSFileNameLen) {
-    err_global_get() = kErrorDisk;
-    return NO;
-  }
-
-  HEFS_BOOT_NODE* boot = (HEFS_BOOT_NODE*) mm_alloc_ptr(sizeof(HEFS_BOOT_NODE), Yes, No);
-
-  if (!boot) {
-    err_global_get() = kErrorInvalidData;
-    return NO;
-  }
-
-  rt_copy_memory_safe((VoidPtr) "fs/hefs-packet", mnt->fPacket.fPacketMime,
-                      rt_string_len("fs/hefs-packet"), sizeof(mnt->fPacket.fPacketMime));
-
-  mnt->fPacket.fPacketLba     = mnt->fLbaStart;
-  mnt->fPacket.fPacketSize    = sizeof(HEFS_BOOT_NODE);
-  mnt->fPacket.fPacketContent = boot;
-
-  mnt->fInput(mnt->fPacket);
-
-  if (!KStringBuilder::Equals(boot->fMagic, kOpenHeFSMagic) || boot->fVersion != kOpenHeFSVersion) {
-    (Void)(kout << "Invalid Boot Node, OpenHeFS partition is invalid." << kendl);
-    mm_free_ptr((VoidPtr) boot);
-    err_global_get() = kErrorDisk;
-    return NO;
-  }
-
-  auto start = Detail::hefsi_fetch_in(boot, mnt, dir, name, kind);
-
-  if (!start) {
-    mm_free_ptr((VoidPtr) boot);
-    err_global_get() = kErrorFileNotFound;
-
-    return NO;
-  }
-
-  {
-    (Void)(kout << hex_number(start->fHashPath) << kendl);
-    (Void)(kout << hex_number(start->fOffsetSliceLow) << kendl);
-
-    if (start->fOffsetSliceLow && start->fHashPath) {
-      mnt->fPacket.fPacketLba  = ((UInt64) start->fOffsetSliceHigh << 32) | start->fOffsetSliceLow;
-      mnt->fPacket.fPacketSize = block_sz;
-      mnt->fPacket.fPacketContent = block;
-
-      if (is_input) {
-        mnt->fInput(mnt->fPacket);
-      } else {
-        if (start->fFlags & kOpenHeFSFlagsReadOnly) {
-          mm_free_ptr((VoidPtr) boot);
-          delete start;
-
-          kout << "Error: File is read-only\r";
-
-          return NO;
-        }
-
-        mnt->fOutput(mnt->fPacket);
-      }
-    }
-  }
-
-  mm_free_ptr((VoidPtr) boot);
-  delete start;
-  return YES;
-}
-
-/// @brief Tell whether an inode exists under a directory.
-/// @param mnt The mnt to read from.
-/// @param dir The directory holding the file.
-/// @param name The name of the file.
-/// @param kind The kind it must match.
-/// @return If it was found, see err_global_get().
-_Output Bool HeFileSystemParser::INodeExists(_Input DriveTrait* mnt, const Utf8Char* dir,
-                                             const Utf8Char* name, const UInt8 kind) {
-  if (!mnt || !dir || !name) return NO;
-
-  if (urt_string_len(dir) > kOpenHeFSFileNameLen) return NO;
-  if (urt_string_len(name) > kOpenHeFSFileNameLen) return NO;
-
-  HEFS_BOOT_NODE* boot = (HEFS_BOOT_NODE*) mm_alloc_ptr(sizeof(HEFS_BOOT_NODE), Yes, No);
-
-  if (!boot) {
-    err_global_get() = kErrorInvalidData;
-    return NO;
-  }
-
-  mnt->fPacket.fPacketLba     = mnt->fLbaStart;
-  mnt->fPacket.fPacketSize    = sizeof(HEFS_BOOT_NODE);
-  mnt->fPacket.fPacketContent = boot;
-
-  mnt->fInput(mnt->fPacket);
-
-  if (!KStringBuilder::Equals(boot->fMagic, kOpenHeFSMagic) || boot->fVersion != kOpenHeFSVersion) {
-    mm_free_ptr((VoidPtr) boot);
-    err_global_get() = kErrorDisk;
-
-    return NO;
-  }
-
-  auto node = Detail::hefsi_fetch_in(boot, mnt, dir, name, kind);
-
-  mm_free_ptr((VoidPtr) boot);
-
-  if (!node) {
-    err_global_get() = kErrorFileNotFound;
-    return NO;
-  }
-
-  delete node;
-
-  err_global_get() = kErrorSuccess;
-
-  return YES;
-}
-
-/// @brief Create a new file on the disk.
-/// @param mnt The mnt to write on.
-/// @param flags The flags to use.
-/// @param dir The directory to create the file in.
-/// @param name The name of the file.
-/// @return If it was sucessful, see err_local_get().
+/// @brief Creates or deletes a file's index node inside a directory.
+/// @note A new file gets one data block reserved up front.
 _Output Bool HeFileSystemParser::INodeCtlManip(_Input DriveTrait* mnt, _Input const Int32 flags,
                                                const Utf8Char* dir, const Utf8Char* name,
                                                const BOOL delete_or_create, const UInt8 kind) {
-  if (urt_string_len(name) > kOpenHeFSFileNameLen) {
-    err_global_get() = kErrorDisk;
-    return NO;
-  }
-
-  if (urt_string_len(dir) > kOpenHeFSFileNameLen) {
-    err_global_get() = kErrorDisk;
-    return NO;
-  }
-
-  HEFS_INDEX_NODE* node = (HEFS_INDEX_NODE*) mm_alloc_ptr(sizeof(HEFS_INDEX_NODE), Yes, No);
-
-  if (!node) {
+  if (!mnt || !Detail::hefs_check_dir(dir) || !Detail::hefs_check_name(name) ||
+      kind >= kOpenHeFSFileKindCount) {
     err_global_get() = kErrorInvalidData;
     return NO;
   }
 
-  rt_set_memory(node, 0, sizeof(HEFS_INDEX_NODE));
+  Detail::HeFSTxnScope txn(mnt);
+  if (!txn.IsOpen()) return NO;
 
-  HEFS_BOOT_NODE* boot = (HEFS_BOOT_NODE*) RTL_ALLOCA(sizeof(HEFS_BOOT_NODE));
+  HEFS_BOOT_NODE            boot{};
+  HEFS_INDEX_NODE_DIRECTORY dirent{};
+  UInt64                    dir_off = 0;
 
-  if (!boot) {
-    mm_free_ptr((VoidPtr) node);
-    err_global_get() = kErrorInvalidData;
+  if (!Detail::hefs_open_dir(mnt, dir, boot, dir_off, dirent)) return NO;
 
-    return NO;
-  }
+  const UInt64    hash       = Detail::hefs_hash_path(name);
+  SizeT           slot       = 0;
+  UInt64          holder_off = 0;
+  UInt64          inode_off  = 0;
+  HEFS_INDEX_NODE node{};
 
-  rt_copy_memory_safe((VoidPtr) "fs/hefs-packet", mnt->fPacket.fPacketMime,
-                      rt_string_len("fs/hefs-packet"), sizeof(mnt->fPacket.fPacketMime));
+  const Bool found = Detail::hefs_dir_find_entry(mnt, boot, dir_off, hash, kind, holder_off, slot,
+                                                 inode_off, node);
 
-  mnt->fPacket.fPacketLba     = mnt->fLbaStart;
-  mnt->fPacket.fPacketSize    = sizeof(HEFS_BOOT_NODE);
-  mnt->fPacket.fPacketContent = boot;
+  if (!found && err_global_get() != kErrorFileNotFound) return NO;
 
-  mnt->fInput(mnt->fPacket);
+  if (delete_or_create) {
+    if (!found) return NO;
 
-  if (!KStringBuilder::Equals(boot->fMagic, kOpenHeFSMagic) || boot->fVersion != kOpenHeFSVersion) {
-    err_global_get() = kErrorDisk;
-    return YES;
-  }
+    const UInt64 extent = Detail::hefs_data_offset(node);
+    const UInt64 size   = node.fSize;
 
-  if (KStringBuilder::Equals(dir, kOpenHeFSSearchAllStr)) {
-    kout << "Error: Invalid file name.\r";
+    rt_set_memory(&node, 0, sizeof(HEFS_INDEX_NODE));
+    if (!Detail::hefs_write_inode(mnt, inode_off, node)) return NO;
+    if (!Detail::hefs_dir_remove_entry(mnt, dir_off, holder_off, slot)) return NO;
 
-    err_global_get() = kErrorInvalidData;
-    return NO;
-  }
-
-  for (SizeT i_name = 0UL; i_name < urt_string_len(name); ++i_name) {
-    if (name[i_name] == u'/') {
+    if (extent != 0 && !Detail::hefs_extent_free(mnt, boot, extent, size)) return NO;
+  } else {
+    if (found) {
       err_global_get() = kErrorInvalidData;
       return NO;
     }
+
+    inode_off = Detail::hefs_find_free_slot<HEFS_INDEX_NODE>(mnt, boot.fStartIN, boot.fEndIN);
+    if (inode_off == 0) return NO;
+
+    const UInt64 extent = Detail::hefs_extent_alloc(mnt, boot, kOpenHeFSClusterLen);
+    if (extent == 0) return NO;
+
+    rt_set_memory(&node, 0, sizeof(HEFS_INDEX_NODE));
+    node.fHashPath = hash;
+    node.fKind     = kind;
+    node.fFlags    = static_cast<UInt32>(flags);
+    node.fCreated  = YES;
+    Detail::hefs_set_data_offset(node, extent);
+
+    if (!Detail::hefs_write_inode(mnt, inode_off, node)) return NO;
+    if (!Detail::hefs_dir_add_entry(mnt, boot, dir_off, inode_off)) return NO;
   }
 
-  if (KStringBuilder::Equals(dir, kOpenHeFSSearchAllStr)) {
-    kout << "Error: Invalid directory name.\r";
+  if (!Detail::hefs_write_boot(mnt, boot) || !txn.Commit()) return NO;
 
+  err_global_get() = kErrorSuccess;
+  return YES;
+}
+
+_Output Bool HeFileSystemParser::FetchINode(_Input DriveTrait* mnt, const Utf8Char* dir,
+                                            const Utf8Char* name, const UInt8 kind,
+                                            HEFS_INDEX_NODE& node, UInt64& offset) {
+  if (!mnt || !Detail::hefs_check_dir(dir) || !Detail::hefs_check_name(name)) {
     err_global_get() = kErrorInvalidData;
     return NO;
   }
 
-  node->fAccessed = 0;
-  node->fCreated  = delete_or_create ? NO : YES;
-  node->fDeleted  = delete_or_create ? 1UL : NO;
-  node->fModified = 0;
-  node->fSize     = 0;
-  node->fKind     = kind;
-  node->fFlags    = flags;
-  node->fChecksum = 0;
-  node->fGID      = 0;
-  node->fUID      = 0;
-  node->fHashPath = Detail::hefsi_hash_64(name);
+  HEFS_BOOT_NODE            boot{};
+  HEFS_INDEX_NODE_DIRECTORY dirent{};
+  UInt64                    dir_off = 0;
 
-  if (Detail::hefsi_update_in_status(boot, mnt, dir, node, delete_or_create)) {
-    mm_free_ptr((VoidPtr) node);
+  if (!Detail::hefs_open_dir(mnt, dir, boot, dir_off, dirent)) return NO;
 
-    Detail::hefsi_balance_ind(boot, mnt);
+  SizeT  slot       = 0;
+  UInt64 holder_off = 0;
 
-    err_global_get() = kErrorSuccess;
+  if (!Detail::hefs_dir_find_entry(mnt, boot, dir_off, Detail::hefs_hash_path(name), kind,
+                                   holder_off, slot, offset, node))
+    return NO;
+
+  err_global_get() = kErrorSuccess;
+  return YES;
+}
+
+/// @brief Whether a file of this kind exists in dir.
+_Output Bool HeFileSystemParser::INodeExists(_Input DriveTrait* mnt, const Utf8Char* dir,
+                                             const Utf8Char* name, const UInt8 kind) {
+  HEFS_INDEX_NODE node{};
+  UInt64          offset = 0;
+
+  return this->FetchINode(mnt, dir, name, kind, node, offset);
+}
+
+_Output SizeT HeFileSystemParser::ReadINode(_Input DriveTrait* mnt, const HEFS_INDEX_NODE& node,
+                                            UInt64 pos, VoidPtr buf, SizeT len) {
+  if (!mnt || !buf || node.fHashPath == 0 || pos >= node.fSize) return 0;
+
+  const SizeT count = node.fSize - pos < len ? static_cast<SizeT>(node.fSize - pos) : len;
+
+  if (count == 0 || !Detail::hefs_read(mnt, Detail::hefs_data_offset(node) + pos, buf, count))
+    return 0;
+
+  return count;
+}
+
+_Output Bool HeFileSystemParser::WriteINode(_Input DriveTrait* mnt, UInt64 offset, UInt64 pos,
+                                            const VoidPtr data, SizeT len) {
+  if (!mnt || !data || len == 0) {
+    err_global_get() = kErrorInvalidData;
+    return NO;
+  }
+
+  Detail::HeFSTxnScope txn(mnt);
+  if (!txn.IsOpen()) return NO;
+
+  HEFS_BOOT_NODE  boot{};
+  HEFS_INDEX_NODE node{};
+
+  if (!Detail::hefs_read_boot(mnt, boot) || !Detail::hefs_read_inode(mnt, offset, node)) return NO;
+
+  if (node.fHashPath == 0) {
+    err_global_get() = kErrorFileNotFound;
+    return NO;
+  }
+
+  if (node.fFlags & kOpenHeFSFlagsReadOnly) {
+    kout << "OpenHeFS: Error: File is read-only\r";
+    err_global_get() = kErrorInvalidData;
+    return NO;
+  }
+
+  /// @note fSize is 32-bit on disk; refuse what it cannot describe.
+  constexpr UInt64 kMaxFileSize = 0xFFFFFFFFULL;
+
+  if (pos > kMaxFileSize || len > kMaxFileSize - pos) {
+    err_global_get() = kErrorInvalidData;
+    return NO;
+  }
+
+  const UInt64 new_size   = pos + len > node.fSize ? pos + len : node.fSize;
+  Bool         boot_dirty = NO;
+  UInt64       old_extent = 0;
+  const UInt64 old_size   = node.fSize;
+
+  if (new_size > Detail::hefs_capacity(node)) {
+    const UInt64 extent = Detail::hefs_extent_alloc(mnt, boot, new_size);
+    if (extent == 0) return NO;
+
+    old_extent = Detail::hefs_data_offset(node);
+
+    /// @note Copy the bytes that stay ahead of pos into the new extent.
+    const UInt64 keep = pos < node.fSize ? pos : node.fSize;
+
+    if (keep > 0) {
+      VoidPtr old_data = mm_alloc_ptr(static_cast<SizeT>(keep), Yes, No);
+      if (!old_data) return NO;
+
+      const Bool moved = Detail::hefs_read(mnt, Detail::hefs_data_offset(node), old_data,
+                                           static_cast<SizeT>(keep)) &&
+                         Detail::hefs_write(mnt, extent, old_data, static_cast<SizeT>(keep));
+
+      mm_free_ptr(old_data);
+      if (!moved) return NO;
+    }
+
+    Detail::hefs_set_data_offset(node, extent);
+    boot_dirty = YES;
+  }
+
+  /// @note A write past the end leaves a gap; zero it so stale disk contents never leak out.
+  if (pos > node.fSize &&
+      !Detail::hefs_zero_region(mnt, Detail::hefs_data_offset(node) + node.fSize,
+                                Detail::hefs_data_offset(node) + pos))
+    return NO;
+
+  if (!Detail::hefs_write(mnt, Detail::hefs_data_offset(node) + pos, data, len)) return NO;
+
+  node.fSize = static_cast<UInt32>(new_size);
+
+  /// @note Data is already on disk; the node and boot updates land together or not at all.
+  if (!Detail::hefs_write_inode(mnt, offset, node)) return NO;
+
+  /// @note Freed only now that the node points at the new extent.
+  if (old_extent != 0 && !Detail::hefs_extent_free(mnt, boot, old_extent, old_size)) return NO;
+
+  if (boot_dirty && !Detail::hefs_write_boot(mnt, boot)) return NO;
+  if (!txn.Commit()) return NO;
+
+  err_global_get() = kErrorSuccess;
+  return YES;
+}
+
+_Output Bool HeFileSystemParser::INodeManip(_Input DriveTrait* mnt, VoidPtr block, SizeT block_sz,
+                                            const Utf8Char* dir, const Utf8Char* name,
+                                            const UInt8 kind, const BOOL is_input) {
+  if (!block || block_sz == 0) {
+    err_global_get() = kErrorInvalidData;
+    return NO;
+  }
+
+  HEFS_INDEX_NODE node{};
+  UInt64          offset = 0;
+
+  if (!this->FetchINode(mnt, dir, name, kind, node, offset)) return NO;
+
+  if (is_input) {
+    rt_set_memory(block, 0, block_sz);
+    this->ReadINode(mnt, node, 0, block, block_sz);
     return YES;
   }
 
-  mm_free_ptr((VoidPtr) node);
-  err_global_get() = kErrorDirectoryNotFound;
-
-  return NO;
+  return this->ReplaceINode(mnt, offset, block, block_sz);
 }
+
+/// @brief Truncates then writes from the start, in one transaction: a crash leaves either the
+/// old contents or the new ones, never a truncated file.
+_Output Bool HeFileSystemParser::ReplaceINode(_Input DriveTrait* mnt, UInt64 offset,
+                                              const VoidPtr data, SizeT len) {
+  if (!mnt || !data || len == 0) {
+    err_global_get() = kErrorInvalidData;
+    return NO;
+  }
+
+  Detail::HeFSTxnScope txn(mnt);
+  if (!txn.IsOpen()) return NO;
+
+  HEFS_INDEX_NODE node{};
+  if (!Detail::hefs_read_inode(mnt, offset, node)) return NO;
+
+  if (node.fHashPath == 0) {
+    err_global_get() = kErrorFileNotFound;
+    return NO;
+  }
+
+  /// @note Overwriting the live extent in place would break all-or-nothing: detach it, write
+  /// the new contents to a fresh extent, then free the old one, all in this transaction.
+  const UInt64 old_extent = Detail::hefs_data_offset(node);
+  const UInt64 old_size   = node.fSize;
+
+  node.fSize = 0;
+  Detail::hefs_set_data_offset(node, 0);
+  if (!Detail::hefs_write_inode(mnt, offset, node)) return NO;
+
+  if (!this->WriteINode(mnt, offset, 0, data, len)) return NO;
+
+  if (old_extent != 0) {
+    HEFS_BOOT_NODE boot{};
+    if (!Detail::hefs_read_boot(mnt, boot)) return NO;
+    if (!Detail::hefs_extent_free(mnt, boot, old_extent, old_size)) return NO;
+    if (!Detail::hefs_write_boot(mnt, boot)) return NO;
+  }
+
+  return txn.Commit();
+}
+
+STATIC IMountpoint kMountpoint;
 
 /// @brief Initialize the OpenHeFS filesystem.
 /// @return To check its status, see err_local_get().
 Boolean OpenHeFS::fs_init_openhefs(Void) {
-  STATIC IMountpoint kMountpoint;
-
   io_construct_main_drive(kMountpoint.A());
 
   if (kMountpoint.A().fPacket.fPacketReadOnly == YES) {
-    kout << "Main disk cannot be mounted (read-only media).\r";
+    kout << "OpenHeFS: Error: Main disk cannot be mounted (read-only media).\r";
     return YES;
   }
 

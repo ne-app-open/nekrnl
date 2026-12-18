@@ -160,6 +160,10 @@ public:
   virtual SizeT Tell(_Input NodePtr node)   = 0;
   virtual bool  Rewind(_Input NodePtr node) = 0;
 
+  /// @brief Size of a file's data, in bytes.
+  /// @return 0 for a null or invalid node.
+  virtual SizeT Size(_Input NodePtr node) = 0;
+
   virtual BOOL GetInfo(_Input NodePtr node, _Output FILEMGR_STAT* out) {
     NE_UNUSED(node);
     NE_UNUSED(out);
@@ -220,6 +224,7 @@ public:
   bool    Seek(_Input NodePtr node, _Input SizeT off) override;
   SizeT   Tell(_Input NodePtr node) override;
   bool    Rewind(_Input NodePtr node) override;
+  SizeT   Size(_Input NodePtr node) override;
 
   Void Write(_Input const Char* name, _Input NodePtr node, _Input VoidPtr data, _Input Int32 flags,
              _Input SizeT size) override;
@@ -266,12 +271,18 @@ public:
   bool    Seek(_Input NodePtr node, _Input SizeT off) override;
   SizeT   Tell(_Input NodePtr node) override;
   bool    Rewind(_Input NodePtr node) override;
+  SizeT   Size(_Input NodePtr node) override;
 
   Void Write(_Input const Char* name, _Input NodePtr node, _Input VoidPtr data, _Input Int32 flags,
              _Input SizeT size) override;
 
   _Output VoidPtr Read(_Input const Char* name, _Input NodePtr node, _Input Int32 flags,
                        _Input SizeT sz) override;
+
+  BOOL  GetInfo(_Input NodePtr node, _Output FILEMGR_STAT* out) override;
+  BOOL  ReadDir(_Input NodePtr node, _Input UInt64 cookie, _Output FILEMGR_DIRENT* out,
+                _Output UInt64* next_cookie) override;
+  Int32 ReadLink(_Input NodePtr node, _Output Char* buf, _Input SizeT buf_size) override;
 
 public:
   /// @brief Get NeFS parser class.
@@ -340,6 +351,8 @@ public:
   }
 
   ErrorOrAny Read(const Char* name, SizeT sz) {
+    if (!fFile) return ErrorOrAny(kErrorInvalidData);
+
     if (this->fFileRestrict != kFileMgrRestrictReadWrite &&
         this->fFileRestrict != kFileMgrRestrictReadWriteBinary &&
         this->fFileRestrict != kFileMgrRestrictRead &&
@@ -358,6 +371,8 @@ public:
   }
 
   ErrorOrAny Read(UIntPtr offset, SizeT sz) {
+    if (!fFile) return ErrorOrAny(kErrorInvalidData);
+
     if (this->fFileRestrict != kFileMgrRestrictReadWrite &&
         this->fFileRestrict != kFileMgrRestrictReadWriteBinary &&
         this->fFileRestrict != kFileMgrRestrictRead &&
@@ -381,6 +396,17 @@ public:
   /// @brief Leak node pointer.
   /// @return The node pointer.
   NodePtr Leak() { return fFile; }
+
+  /// @brief Whether the file was found and opened.
+  Bool IsOpen() const { return fFile != nullptr; }
+
+  /// @brief Size of the open file's data, 0 when not open.
+  SizeT Size() {
+    auto man = FSClass::GetMounted();
+    if (!man || !fFile) return 0UL;
+
+    return man->Size(fFile);
+  }
 
   /// @brief Leak MIME.
   /// @return The MIME.
@@ -431,10 +457,13 @@ struct FILEMGR_RESTRICT final {
 
 /// @brief constructor
 template <typename Encoding, typename Class>
-inline FileStream<Encoding, Class>::FileStream(const Encoding* path,
-                                               const Encoding* restrict_type) {
-  MUST_PASS(Class::GetMounted());
-  fFile = Class::GetMounted()->Open(path, restrict_type);
+inline FileStream<Encoding, Class>::FileStream(const Encoding* path, const Encoding* restrict_type)
+    : fFile(Class::GetMounted() ? Class::GetMounted()->Open(path, restrict_type) : nullptr) {
+  /// @note A missing file is an ordinary failure for callers (see IsOpen()), not a kernel stop.
+  if (!fFile) {
+    kout << "FileMgr: Unable to open file at: " << path << ".\r";
+    return;
+  }
 
   SizeT                  kRestrictCount  = kRestrictMax;
   const FILEMGR_RESTRICT kRestrictList[] = {{

@@ -247,6 +247,17 @@ _Output Bool NeFileSystemMgr::Rewind(NodePtr node) {
   return this->Seek(node, 0);
 }
 
+/// @brief Size of a file's data fork.
+/// @param node a NEFS_CATALOG_STRUCT, as returned by Open().
+/// @return The data fork's size, zero for an invalid node.
+_Output SizeT NeFileSystemMgr::Size(NodePtr node) {
+  if (!is_valid_nefs_catalog(node)) {
+    kout << "NeFS: Size called with invalid node pointer\n";
+    return 0UL;
+  }
+  return reinterpret_cast<NEFS_CATALOG_STRUCT*>(node)->DataForkSize;
+}
+
 /// @brief Returns the parser of NeFS.
 _Output NeFileSystemParser* NeFileSystemMgr::GetParser() {
   return mParser;

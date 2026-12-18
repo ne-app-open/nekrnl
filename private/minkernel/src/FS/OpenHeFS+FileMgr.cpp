@@ -9,49 +9,85 @@
 #include <KernelKit/FileMgr.h>
 #include <KernelKit/HeapMgr.h>
 
+#include "OpenHeFS+Detail.h"
+
 /// @brief OpenHeFS File System Manager.
-/// BUGS: 0
+/// @note NodePtrs handed out here are HEFS_OPEN_NODEs (see OpenHeFS.h). OpenHeFS has no forks, so
+/// the name argument of the named Read/Write overloads is ignored when a node is given.
 
 namespace Ne::Kernel {
 
 namespace Detail {
-  /// @brief An open OpenHeFS file. The parser is name addressed, so we keep the
-  /// path split apart and carry the cursor the parser has no room for.
-  struct HEFS_NODE_DESC final {
-    Utf8Char fDir[kOpenHeFSFileNameLen]  = {};
-    Utf8Char fName[kOpenHeFSFileNameLen] = {};
-    SizeT    fCursor{};
-    UInt8    fKind{};
-  };
+  /// @brief Splits "/dir/name" into "/dir" and "name" ("/name" gives "/" and "name").
+  static Bool hefs_split_path(const Char* path, Utf8Char (&dir)[kOpenHeFSFileNameLen + 1],
+                              Utf8Char (&name)[kOpenHeFSFileNameLen + 1]) {
+    if (!path || path[0] != kOpenHeFSSeparator) return NO;
 
-  /// @brief Split a path into its directory and its basename.
-  /// @return NO when either half does not fit.
-  STATIC Bool hefs_split_path(const Char* path, Utf8Char* dir, Utf8Char* name) {
-    if (!path || *path != '/') return NO;
+    const SizeT len = rt_string_len(path, kOpenHeFSFileNameLen + 1);
+    if (len == 0 || len > kOpenHeFSFileNameLen) return NO;
 
-    auto len = rt_string_len(path, kOpenHeFSFileNameLen);
-
-    if (len < 2 || len >= kOpenHeFSFileNameLen) return NO;
-
-    auto cut = 0UL;
-
-    for (SizeT i = 0UL; i < len; ++i) {
-      if (path[i] == '/') cut = i;
+    SizeT last_sep = 0;
+    for (SizeT index = 0; index < len; ++index) {
+      if (path[index] == kOpenHeFSSeparator) last_sep = index;
     }
 
-    auto name_len = len - cut - 1;
+    if (last_sep + 1 >= len) return NO;
 
-    if (name_len < 1 || name_len >= kOpenHeFSFileNameLen) return NO;
+    rt_set_memory(dir, 0, sizeof(dir));
+    rt_set_memory(name, 0, sizeof(name));
 
-    auto dir_len = cut ? cut : 1;
+    const SizeT dir_len = last_sep == 0 ? 1 : last_sep;
 
-    for (SizeT i = 0UL; i < dir_len; ++i) dir[i] = path[i];
-    dir[dir_len] = 0;
-
-    for (SizeT i = 0UL; i < name_len; ++i) name[i] = path[cut + 1 + i];
-    name[name_len] = 0;
+    for (SizeT index = 0; index < dir_len; ++index) dir[index] = path[index];
+    for (SizeT index = last_sep + 1; index < len; ++index) name[index - last_sep - 1] = path[index];
 
     return YES;
+  }
+
+  static Bool hefs_copy_path(const Char* path, Utf8Char (&out)[kOpenHeFSFileNameLen + 1]) {
+    if (!path || path[0] != kOpenHeFSSeparator) return NO;
+
+    const SizeT len = rt_string_len(path, kOpenHeFSFileNameLen + 1);
+    if (len > kOpenHeFSFileNameLen) return NO;
+
+    rt_set_memory(out, 0, sizeof(out));
+    for (SizeT index = 0; index < len; ++index) out[index] = path[index];
+
+    return YES;
+  }
+
+  /// @brief Re-reads the open node's index node after a write changed it on disk.
+  static Bool hefs_refresh(DriveTrait* mnt, HEFS_OPEN_NODE* open) {
+    return hefs_read_inode(mnt, open->fOffset, open->fNode);
+  }
+
+  static HEFS_OPEN_NODE* hefs_alloc_open() {
+    auto open = static_cast<HEFS_OPEN_NODE*>(mm_alloc_ptr(sizeof(HEFS_OPEN_NODE), Yes, No));
+    if (open) rt_set_memory(open, 0, sizeof(HEFS_OPEN_NODE));
+    return open;
+  }
+
+  /// @brief Opens a file at a path with a given index node kind.
+  /// @return A heap HEFS_OPEN_NODE, nullptr when absent (see err_global_get()).
+  static NodePtr hefs_open_kind(HeFileSystemParser* parser, DriveTrait* mnt, const Char* path,
+                                UInt8 kind) {
+    Utf8Char dir[kOpenHeFSFileNameLen + 1];
+    Utf8Char name[kOpenHeFSFileNameLen + 1];
+
+    if (!parser || !hefs_split_path(path, dir, name)) {
+      err_global_get() = kErrorInvalidData;
+      return nullptr;
+    }
+
+    HEFS_OPEN_NODE* open = hefs_alloc_open();
+    if (!open) return nullptr;
+
+    if (!parser->FetchINode(mnt, dir, name, kind, open->fNode, open->fOffset)) {
+      mm_free_ptr(open);
+      return nullptr;
+    }
+
+    return open;
   }
 } // namespace Detail
 
@@ -74,118 +110,71 @@ HeFileSystemMgr::~HeFileSystemMgr() {
   }
 }
 
-/// @brief Removes a node from the filesystem.
-/// @param path The filename
-/// @return If it was deleted or not.
+/// @brief Removes a file, or an empty directory, at a path.
 bool HeFileSystemMgr::Remove(_Input const Char* path) {
-  if (path == nullptr || *path == 0) {
-    kout << "OpenHeFS: Remove called with null or empty path\r";
-    return NO;
-  }
+  Utf8Char dir[kOpenHeFSFileNameLen + 1];
+  Utf8Char name[kOpenHeFSFileNameLen + 1];
 
-  Utf8Char dir[kOpenHeFSFileNameLen]  = {0};
-  Utf8Char name[kOpenHeFSFileNameLen] = {0};
+  if (Detail::hefs_split_path(path, dir, name) &&
+      mParser->DeleteINode(&mDriveTrait, 0, dir, name, kOpenHeFSFileKindRegular))
+    return YES;
 
-  if (!Detail::hefs_split_path(path, dir, name)) {
-    err_local_get() = kErrorInvalidData;
-    return NO;
-  }
+  Utf8Char full[kOpenHeFSFileNameLen + 1];
+  if (!Detail::hefs_copy_path(path, full)) return NO;
 
-  err_local_get() = kErrorSuccess;
-
-  return mParser->DeleteINode(&mDriveTrait, kOpenHeFSEncodingFlagsUTF8, dir, name,
-                              kOpenHeFSFileKindRegular);
+  return mParser->RemoveINodeDirectory(&mDriveTrait, 0, full);
 }
 
-/// @brief Creates a node with the specified.
-/// @param path The filename path.
-/// @return The Node pointer.
+/// @brief Creates a regular file.
+/// @return The new file, opened; the caller frees it with mm_free_ptr.
 NodePtr HeFileSystemMgr::Create(_Input const Char* path) {
-  if (!path || *path == 0) {
-    kout << "OpenHeFS: Create called with null or empty path\r";
-    return nullptr;
-  }
-
-  Utf8Char dir[kOpenHeFSFileNameLen]  = {0};
-  Utf8Char name[kOpenHeFSFileNameLen] = {0};
+  Utf8Char dir[kOpenHeFSFileNameLen + 1];
+  Utf8Char name[kOpenHeFSFileNameLen + 1];
 
   if (!Detail::hefs_split_path(path, dir, name)) {
-    err_local_get() = kErrorInvalidData;
+    err_global_get() = kErrorInvalidData;
     return nullptr;
   }
 
-  err_local_get() = kErrorSuccess;
+  if (!mParser->CreateINode(&mDriveTrait, 0, dir, name, kOpenHeFSFileKindRegular)) return nullptr;
 
-  if (!mParser->CreateINode(&mDriveTrait, kOpenHeFSEncodingFlagsUTF8, dir, name,
-                            kOpenHeFSFileKindRegular)) {
-    kout << "OpenHeFS: ERROR: Check KPC.\r";
-
-    err_local_get() = kErrorDiskIsFull;
-
-    return nullptr;
-  }
-
-  return this->Open(path, "rb");
+  return Detail::hefs_open_kind(mParser, &mDriveTrait, path, kOpenHeFSFileKindRegular);
 }
 
-/// @brief Creates a node which is a directory.
-/// @param path The filename path.
-/// @return The Node pointer.
+/// @brief Creates a directory.
+/// @return An HEFS_OPEN_NODE describing the directory (no index node); the caller frees it.
 NodePtr HeFileSystemMgr::CreateDirectory(const Char* path) {
-  if (!path || *path == 0) {
-    kout << "OpenHeFS: CreateDirectory called with null or empty path\r";
+  Utf8Char full[kOpenHeFSFileNameLen + 1];
+
+  if (!Detail::hefs_copy_path(path, full)) {
+    err_global_get() = kErrorInvalidData;
     return nullptr;
   }
 
-  Utf8Char dir[kOpenHeFSFileNameLen] = {0};
+  if (!mParser->CreateINodeDirectory(&mDriveTrait, 0, full)) return nullptr;
 
-  auto len = rt_string_len(path, kOpenHeFSFileNameLen);
+  HEFS_OPEN_NODE* open = Detail::hefs_alloc_open();
+  if (!open) return nullptr;
 
-  if (len < 1 || len >= kOpenHeFSFileNameLen) {
-    err_local_get() = kErrorInvalidData;
-    return nullptr;
-  }
-
-  for (SizeT i = 0UL; i < len; ++i) dir[i] = path[i];
-
-  err_local_get() = kErrorSuccess;
-
-  if (!mParser->CreateINodeDirectory(&mDriveTrait, kOpenHeFSEncodingFlagsUTF8, dir)) {
-    kout << "OpenHeFS: ERROR: Check KPC.\r";
-
-    err_local_get() = kErrorDiskIsFull;
-  }
-
-  return nullptr;
+  open->fNode.fKind = kOpenHeFSFileKindDirectory;
+  return open;
 }
 
-/// @brief Creates a node which is an alias.
-/// @param path The filename path.
-/// @return The Node pointer.
+/// @brief Creates a symbolic link node; its target is written as the file's data.
+/// @return The new link, opened; the caller frees it with mm_free_ptr.
 NodePtr HeFileSystemMgr::CreateAlias(const Char* path) {
-  if (!path || *path == 0) {
-    kout << "OpenHeFS: CreateAlias called with null or empty path\r";
-    return nullptr;
-  }
-
-  Utf8Char dir[kOpenHeFSFileNameLen]  = {0};
-  Utf8Char name[kOpenHeFSFileNameLen] = {0};
+  Utf8Char dir[kOpenHeFSFileNameLen + 1];
+  Utf8Char name[kOpenHeFSFileNameLen + 1];
 
   if (!Detail::hefs_split_path(path, dir, name)) {
-    err_local_get() = kErrorInvalidData;
+    err_global_get() = kErrorInvalidData;
     return nullptr;
   }
 
-  err_local_get() = kErrorSuccess;
+  if (!mParser->CreateINode(&mDriveTrait, 0, dir, name, kOpenHeFSFileKindSymbolicLink))
+    return nullptr;
 
-  if (!mParser->CreateINode(&mDriveTrait, kOpenHeFSEncodingFlagsUTF8, dir, name,
-                            kOpenHeFSFileKindSymbolicLink)) {
-    kout << "OpenHeFS: ERROR: Check KPC.\r";
-
-    err_local_get() = kErrorDiskIsFull;
-  }
-
-  return nullptr;
+  return Detail::hefs_open_kind(mParser, &mDriveTrait, path, kOpenHeFSFileKindSymbolicLink);
 }
 
 NodePtr HeFileSystemMgr::CreateSwapFile(const Char* path) {
@@ -194,8 +183,8 @@ NodePtr HeFileSystemMgr::CreateSwapFile(const Char* path) {
     return nullptr;
   }
 
-  kout << "OpenHEFS: ERROR: Swap Files are not supported natively by OpenHeFS.\r";
-  err_local_get() = kErrorInvalidData;
+  kout << "OpenHeFS: ERROR: Swap Files are not supported natively by OpenHeFS.\r";
+  err_global_get() = kErrorInvalidData;
 
   return nullptr;
 }
@@ -224,174 +213,171 @@ Char NeFileSystemHelper::MetaFile() {
   return '\0';
 }
 
-/// @brief Opens a new file.
-/// @param path
-/// @param r
-/// @return
+/// @brief Opens an existing regular file.
+/// @return A heap HEFS_OPEN_NODE, nullptr when absent; the caller frees it with mm_free_ptr.
 _Output NodePtr HeFileSystemMgr::Open(_Input const Char* path, _Input const Char* r) {
-  if (!path || *path == 0) {
-    kout << "OpenHeFS: Open called with null or empty path\r";
+  if (!path || *path == 0 || !r || *r == 0) {
+    err_global_get() = kErrorInvalidData;
     return nullptr;
   }
 
-  if (!r || *r == 0) {
-    kout << "OpenHeFS: Open called with null or empty mode string\r";
-    return nullptr;
-  }
-
-  auto desc = new Detail::HEFS_NODE_DESC();
-
-  if (!desc) {
-    err_local_get() = kErrorHeapOutOfMemory;
-    return nullptr;
-  }
-
-  if (!Detail::hefs_split_path(path, desc->fDir, desc->fName)) {
-    delete desc;
-
-    err_local_get() = kErrorInvalidData;
-
-    return nullptr;
-  }
-
-  desc->fKind   = kOpenHeFSFileKindRegular;
-  desc->fCursor = 0UL;
-
-  MUST_PASS(mParser);
-
-  if (!mParser->INodeExists(&mDriveTrait, desc->fDir, desc->fName, desc->fKind)) {
-    delete desc;
-
-    err_local_get() = kErrorFileNotFound;
-
-    return nullptr;
-  }
-
-  err_local_get() = kErrorSuccess;
-
-  return rtl_node_cast(desc);
+  return Detail::hefs_open_kind(mParser, &mDriveTrait, path, kOpenHeFSFileKindRegular);
 }
 
+/// @brief Writes at the stream position, then advances it.
 Void HeFileSystemMgr::Write(_Input NodePtr node, _Input VoidPtr data, _Input Int32 flags,
                             _Input SizeT size) {
   NE_UNUSED(flags);
 
-  if (!node || !data || !size) return;
+  HEFS_OPEN_NODE* open = static_cast<HEFS_OPEN_NODE*>(node);
+  if (!open || open->fOffset == 0 || !data || size == 0) return;
 
-  auto desc = reinterpret_cast<Detail::HEFS_NODE_DESC*>(node);
+  if (!mParser->WriteINode(&mDriveTrait, open->fOffset, open->fPosition, data, size)) return;
 
-  if (size > kOpenHeFSBlockLen) {
-    err_local_get() = kErrorDiskIsFull;
-    return;
-  }
-
-  if (!mParser->INodeManip(&mDriveTrait, data, size, desc->fDir, desc->fName, desc->fKind, NO)) {
-    err_local_get() = kErrorFileNotFound;
-    return;
-  }
-
-  desc->fCursor   = size;
-  err_local_get() = kErrorSuccess;
+  open->fPosition += size;
+  Detail::hefs_refresh(&mDriveTrait, open);
 }
 
+/// @brief Reads size bytes from the stream position, then advances it.
+/// @return A heap buffer of size bytes, zero-filled past the end of the file.
 _Output VoidPtr HeFileSystemMgr::Read(_Input NodePtr node, _Input Int32 flags, _Input SizeT size) {
   NE_UNUSED(flags);
 
-  if (!node || !size) return nullptr;
+  HEFS_OPEN_NODE* open = static_cast<HEFS_OPEN_NODE*>(node);
+  if (!open || open->fOffset == 0 || size == 0) return nullptr;
 
-  auto desc = reinterpret_cast<Detail::HEFS_NODE_DESC*>(node);
+  VoidPtr buf = mm_alloc_ptr(size, Yes, No);
+  if (!buf) return nullptr;
 
-  if (size > kOpenHeFSBlockLen) size = kOpenHeFSBlockLen;
+  rt_set_memory(buf, 0, size);
 
-  auto blob = mm_alloc_ptr(size, Yes, No);
+  open->fPosition += mParser->ReadINode(&mDriveTrait, open->fNode, open->fPosition, buf, size);
 
-  if (!blob) {
-    err_local_get() = kErrorHeapOutOfMemory;
-    return nullptr;
-  }
-
-  rt_set_memory(blob, 0, size);
-
-  if (!mParser->INodeManip(&mDriveTrait, blob, size, desc->fDir, desc->fName, desc->fKind, YES)) {
-    mm_free_ptr(blob);
-
-    err_local_get() = kErrorFileNotFound;
-
-    return nullptr;
-  }
-
-  desc->fCursor   = size;
-  err_local_get() = kErrorSuccess;
-
-  return blob;
+  return buf;
 }
 
-/// @note name is not used in OpenHeFS to mark data offsets. That's an NeFS-ism.
+/// @brief Replaces the whole file with data.
 Void HeFileSystemMgr::Write(_Input const Char* name, _Input NodePtr node, _Input VoidPtr data,
                             _Input Int32 flags, _Input SizeT size) {
-  NE_UNUSED(node);
+  NE_UNUSED(name);
+  NE_UNUSED(flags);
 
-  if (!flags) return;
-  if (!size) return;
-  if (!data) return;
-  if (!name) return;
+  HEFS_OPEN_NODE* open = static_cast<HEFS_OPEN_NODE*>(node);
+  if (!open || open->fOffset == 0 || !data || size == 0) return;
 
-  STATIC IMountpoint mnt;
-  io_construct_main_drive(mnt.A());
+  if (!mParser->ReplaceINode(&mDriveTrait, open->fOffset, data, size)) return;
 
-  mParser->INodeManip(&mnt.A(), (VoidPtr) data, size, u8"/", (Char8*) name, 0, NO);
+  open->fPosition = size;
+  Detail::hefs_refresh(&mDriveTrait, open);
 }
 
+/// @brief Reads the file from its start.
+/// @return A heap buffer of sz bytes, zero-filled past the end of the file.
 _Output VoidPtr HeFileSystemMgr::Read(_Input const Char* name, _Input NodePtr node,
                                       _Input Int32 flags, _Input SizeT sz) {
-  NE_UNUSED(node);
-  NE_UNUSED(flags);
-  NE_UNUSED(sz);
   NE_UNUSED(name);
+  NE_UNUSED(flags);
 
-  UInt8* retBlob = new UInt8[sz];
+  HEFS_OPEN_NODE* open = static_cast<HEFS_OPEN_NODE*>(node);
+  if (!open || open->fOffset == 0 || sz == 0) return nullptr;
 
-  if (!retBlob) return nullptr;
+  VoidPtr buf = mm_alloc_ptr(sz, Yes, No);
+  if (!buf) return nullptr;
 
-  rt_set_memory(retBlob, 0, sz);
+  rt_set_memory(buf, 0, sz);
+  mParser->ReadINode(&mDriveTrait, open->fNode, 0, buf, sz);
 
-  STATIC IMountpoint mnt;
-  io_construct_main_drive(mnt.A());
-
-  mParser->INodeManip(&mnt.A(), (VoidPtr) retBlob, sz, u8"/", (Char8*) name, 0, YES);
-
-  return retBlob;
+  return buf;
 }
 
+/// @brief Moves the stream position; writes past the end grow the file with zeros.
 _Output Bool HeFileSystemMgr::Seek(NodePtr node, SizeT off) {
-  if (!node) return NO;
+  HEFS_OPEN_NODE* open = static_cast<HEFS_OPEN_NODE*>(node);
+  if (!open || open->fOffset == 0) return NO;
 
-  if (off >= kOpenHeFSBlockLen) {
-    err_local_get() = kErrorInvalidData;
+  open->fPosition = off;
+  return YES;
+}
+
+/// @brief Tell the stream position.
+/// @return kFileMgrNPos if invalid, else the current offset.
+_Output SizeT HeFileSystemMgr::Tell(NodePtr node) {
+  HEFS_OPEN_NODE* open = static_cast<HEFS_OPEN_NODE*>(node);
+  if (!open || open->fOffset == 0) return kFileMgrNPos;
+
+  return open->fPosition;
+}
+
+/// @brief Rewinds the stream position to the start.
+_Output Bool HeFileSystemMgr::Rewind(NodePtr node) {
+  return this->Seek(node, 0);
+}
+
+/// @brief Size of a file's data.
+/// @param node an HEFS_OPEN_NODE, as returned by Open().
+/// @return The index node's recorded size, zero for a null node.
+_Output SizeT HeFileSystemMgr::Size(NodePtr node) {
+  if (!node) return 0UL;
+  return static_cast<HEFS_OPEN_NODE*>(node)->fNode.fSize;
+}
+
+/// @brief Describes an open node; directories carry no index node, so only fDirectory is set.
+BOOL HeFileSystemMgr::GetInfo(_Input NodePtr node, _Output FILEMGR_STAT* out) {
+  HEFS_OPEN_NODE* open = static_cast<HEFS_OPEN_NODE*>(node);
+
+  if (!open || !out) {
+    err_global_get() = kErrorInvalidData;
     return NO;
   }
 
-  reinterpret_cast<Detail::HEFS_NODE_DESC*>(node)->fCursor = off;
+  rt_set_memory(out, 0, sizeof(FILEMGR_STAT));
+
+  out->fDirectory = open->fNode.fKind == kOpenHeFSFileKindDirectory;
+  out->fType      = static_cast<UInt8>(open->fNode.fKind);
+
+  if (open->fOffset == 0) return YES;
+
+  const HEFS_INDEX_NODE& in = open->fNode;
+
+  out->fCreationTime   = in.fCreated;
+  out->fLastAccessTime = in.fAccessed;
+  out->fLastWriteTime  = in.fModified;
+  out->fChangeTime     = in.fModified;
+  out->fEndOfFile      = in.fSize;
+  out->fAllocationSize = Detail::hefs_extent_len(in.fSize);
+  out->fNumberOfLinks  = 1;
+  out->fInodeNumber    = static_cast<UInt32>(open->fOffset / kOpenHeFSBlockLen);
+  out->fMode           = in.fMode;
+  out->fUID            = in.fUID;
+  out->fGID            = in.fGID;
 
   return YES;
 }
 
-/// @brief Tell current offset within catalog.
-/// @param node The OpenHeFS node we need.
-/// @return kFileMgrNPos if invalid, else current offset.
-_Output SizeT HeFileSystemMgr::Tell(NodePtr node) {
-  if (!node) return kFileMgrNPos;
+/// @brief Directory listing is not possible: OpenHeFS stores names only as hashes.
+BOOL HeFileSystemMgr::ReadDir(_Input NodePtr node, _Input UInt64 cookie,
+                              _Output FILEMGR_DIRENT* out, _Output UInt64* next_cookie) {
+  NE_UNUSED(node);
+  NE_UNUSED(cookie);
+  NE_UNUSED(out);
+  NE_UNUSED(next_cookie);
 
-  return reinterpret_cast<Detail::HEFS_NODE_DESC*>(node)->fCursor;
+  err_global_get() = kErrorUnimplemented;
+  return NO;
 }
 
-/// @brief Rewinds the catalog
-/// @param node The needed OpenHeFS node.
-/// @return False if invalid, nah? calls Seek(node, 0).
-_Output Bool HeFileSystemMgr::Rewind(NodePtr node) {
-  if (!node) return NO;
+/// @brief Reads a symbolic link's target, which is stored as the link's data.
+/// @return Bytes copied (not NUL-terminated), -1 when the node is not a link.
+Int32 HeFileSystemMgr::ReadLink(_Input NodePtr node, _Output Char* buf, _Input SizeT buf_size) {
+  HEFS_OPEN_NODE* open = static_cast<HEFS_OPEN_NODE*>(node);
 
-  return this->Seek(node, 0UL);
+  if (!open || !buf || buf_size == 0 || open->fOffset == 0 ||
+      open->fNode.fKind != kOpenHeFSFileKindSymbolicLink) {
+    err_global_get() = kErrorInvalidData;
+    return -1;
+  }
+
+  return static_cast<Int32>(mParser->ReadINode(&mDriveTrait, open->fNode, 0, buf, buf_size));
 }
 
 /// @brief Returns the parser of OpenHeFS.
@@ -403,5 +389,3 @@ _Output HeFileSystemParser* HeFileSystemMgr::GetParser() {
 
 #endif // ifdef __FSKIT_INCLUDES_OPENHEFS__
 #endif // ifndef __NE_MINIMAL_OS__
-
-// EOF

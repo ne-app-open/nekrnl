@@ -3,10 +3,10 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE file)
 // Official repository: https://github.com/ne-app-open/nekrnl
 
-#include <common/SystemCallsImpl/SysCalls.h>
 #include <KernelKit/CodeMgr.h>
 #include <KernelKit/PE32CodeMgr.h>
 #include <KernelKit/UserProcessScheduler.h>
+#include <common/SystemCallsImpl/SysCalls.h>
 
 using namespace ::Ne::Kernel;
 using namespace ::Ne::Kernel::SysCalls;
@@ -85,7 +85,8 @@ STATIC Bool sys_is_dylib(PE32Loader* loader) {
 /////////////////////////////////////////////////////////////////////////////////////
 
 /// @note RtlSpawnProcess(path, argv, envp): argv/envp are not forwarded, the loader has no
-/// argument block yet. The loader is kept alive for the lifetime of the image.
+/// argument block yet. On success the blob belongs to the process (see ldr_pe_spawn) and the
+/// image stays mapped, so the loader itself is no longer needed.
 SYS_HANDLER(sys_rtl_spawn_process) {
   const Char* path = static_cast<const Char*>(a1);
   if (!path || !*path) return sys_ret<UIntPtr>(static_cast<UIntPtr>(kCPSInvalidPID));
@@ -99,13 +100,11 @@ SYS_HANDLER(sys_rtl_spawn_process) {
     return sys_ret<UIntPtr>(static_cast<UIntPtr>(kCPSInvalidPID));
   }
 
-  ProcessID pid =
-      rtl_create_user_process(*loader, UserProcess::ExecutableKind::kExecutableKind);
+  ProcessID pid = rtl_create_user_process(*loader, UserProcess::ExecutableKind::kExecutableKind);
 
-  if (pid < 0) {
-    delete loader;
-    return sys_ret<UIntPtr>(static_cast<UIntPtr>(kCPSInvalidPID));
-  }
+  delete loader;
+
+  if (pid == kCPSInvalidPID) return sys_ret<UIntPtr>(static_cast<UIntPtr>(kCPSInvalidPID));
 
   return sys_ret<UIntPtr>(static_cast<UIntPtr>(pid));
 }
@@ -120,8 +119,7 @@ SYS_HANDLER(sys_rtl_exit_current_process) {
 SYS_HANDLER(sys_rtl_exit_process) {
   if (!a2) return sys_ret<Bool>(NO);
 
-  UserProcess* process =
-      sys_get_process(static_cast<ProcessID>(reinterpret_cast<UIntPtr>(a1)));
+  UserProcess* process = sys_get_process(static_cast<ProcessID>(reinterpret_cast<UIntPtr>(a1)));
 
   if (!process) return sys_ret<Bool>(NO);
 
@@ -147,8 +145,8 @@ SYS_HANDLER(sys_rtl_spawn_ib) {
 SYS_HANDLER(sys_thr_create_thread) {
   if (!a2) return nullptr;
 
-  const Char* name = a1 && *static_cast<const Char*>(a1) ? static_cast<const Char*>(a1)
-                                                          : kSysDefaultThreadName;
+  const Char* name =
+      a1 && *static_cast<const Char*>(a1) ? static_cast<const Char*>(a1) : kSysDefaultThreadName;
 
   ProcessID pid = rtl_create_user_process(reinterpret_cast<rtl_start_kind>(a2), name);
   if (pid < 0) return nullptr;
@@ -164,8 +162,7 @@ SYS_HANDLER(sys_thr_current_thread) {
 SYS_HANDLER(sys_thr_join_thread) {
   if (!a1) return sys_ret<Int32>(-kErrorInvalidData);
 
-  UserProcess* process =
-      sys_get_process(sys_thread_to_pid(SYS_ARG(VoidPtr, a1)));
+  UserProcess* process = sys_get_process(sys_thread_to_pid(SYS_ARG(VoidPtr, a1)));
 
   if (!process) return sys_ret<Int32>(-kErrorInvalidData);
   if (!sys_is_process_done(*process)) return sys_ret<Int32>(-kErrorUnavailable);
@@ -273,15 +270,13 @@ SYS_HANDLER(sys_sched_fire_signal) {
 
 /// @note cross-process memory access needs the target's page tables mapped, not supported yet.
 SYS_HANDLER(sys_sched_read_memory) {
-  if (!a1 || !sys_get_process(SYS_ARG(ProcessID, a1)))
-    return sys_ret<Int32>(-kErrorInvalidData);
+  if (!a1 || !sys_get_process(SYS_ARG(ProcessID, a1))) return sys_ret<Int32>(-kErrorInvalidData);
 
   return sys_ret<Int32>(kErrorUnimplemented);
 }
 
 SYS_HANDLER(sys_sched_write_memory) {
-  if (!a1 || !sys_get_process(SYS_ARG(ProcessID, a1)))
-    return sys_ret<Int32>(-kErrorInvalidData);
+  if (!a1 || !sys_get_process(SYS_ARG(ProcessID, a1))) return sys_ret<Int32>(-kErrorInvalidData);
 
   return sys_ret<Int32>(kErrorUnimplemented);
 }

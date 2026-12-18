@@ -9,6 +9,8 @@ syntax: glob
 xcuserdata/
 build/
 
+private/minkernel/obj/host
+
 *.efi
 *.hmap
 *.ipa

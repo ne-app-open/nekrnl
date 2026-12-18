@@ -2,15 +2,38 @@
     "compiler_path": "clang++",
     "compiler_std": "c++20",
     "headers_path": [
-        "../"
+        "../",
+        "../private/minkernel",
+        "../private",
+        "../private/minloader"
     ],
     "sources_path": [
-        "mkfs.hefs.cpp"
+        "mkfs.hefs.cpp",
+        "../private/minkernel/src/FS/OpenHeFS+FileSystemParser.cpp",
+        "../private/minkernel/src/FS/OpenHeFS+Disk.cpp",
+        "../private/minkernel/src/FS/OpenHeFS+Tree.cpp",
+        "../private/minkernel/src/FS/OpenHeFS+Journal.cpp",
+        "../private/minkernel/src/FS/OpenHeFS+Directory.cpp",
+        "../private/minkernel/src/FS/OpenHeFS+Alloc.cpp",
+        "../private/minkernel/src/FS/OpenHeFS+Check.cpp",
+        "../private/minkernel/src/AsciiUtils.cpp",
+        "../private/minkernel/src/UtfUtils.cpp",
+        "../private/minkernel/src/Crc32.cpp",
+        "libmkfs/hefs_host.cpp"
     ],
     "output_name": "./dist/mkfs.hefs",
     "cpp_macros": [
-        "kMkfsHeFSVersion=0x0100",
-        "kMkfsHeFSVersionHighest=0x0100",
-        "kMkfsHeFSVersionLowest=0x0100"
+        "__NE_AMD64__",
+        "__NEKERNEL__",
+        "__NE__",
+        "__FREESTANDING__",
+        "__FSKIT_INCLUDES_OPENHEFS__",
+        "__nekernel_max_cores=8",
+        "__nekernel_halkit_include_processor=<HALKit/AMD64/Processor.h>"
+    ],
+    "compiler_flags": [
+        "-O2",
+        "-fno-rtti",
+        "-fno-exceptions"
     ]
 }

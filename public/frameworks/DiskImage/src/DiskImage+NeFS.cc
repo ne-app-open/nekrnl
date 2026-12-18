@@ -4,6 +4,7 @@
 // Official repository: https://github.com/ne-app-eu/krnl
 
 #include <DiskImage/headers/DiskImage.h>
+#include <SystemKit/Err.h>
 
 #include <FSKit/NeFS.h>
 #include <FirmwareKit/EPM.h>
@@ -34,19 +35,37 @@ SInt32 DI::DIFormatFilesystemNeFS(struct DI_DISK_IMAGE& img) {
   rpb.FreeSectors = rpb.SectorCount;
   rpb.FreeCatalog = rpb.DiskSize / sizeof(NEFS_CATALOG_STRUCT);
 
+  if (img.disk_sz < kNeFSCatalogStartAddress || img.disk_sz % img.sector_sz != 0)
+    return kDIFailureStatus;
+
   IORef handle = ::IoOpenFile(img.out_name, nullptr);
+
+  if (!handle) {
+    if (!::FsCreateFile(img.out_name)) return kDIFailureStatus;
+    handle = ::IoOpenFile(img.out_name, nullptr);
+  }
 
   if (!handle) return kDIFailureStatus;
 
-  UInt64 p_prev = ::IoTellFile(handle);
+  /// @note The kernel reads the root block at kNeFSRootCatalogStartAddress, past the EPM block:
+  /// writing it at the current position (offset 0) destroyed the EPM block and was never found.
+  Bool ok = ::IoSeekFile(handle, kNeFSRootCatalogStartAddress) == kNeFSRootCatalogStartAddress &&
+            ::IoWriteFile(handle, (Char*) &rpb, sizeof(struct ::NEFS_ROOT_PARTITION_BLOCK)) ==
+                ::kErrorSuccess;
 
-  ::IoWriteFile(handle, (Char*) &rpb, sizeof(struct ::NEFS_ROOT_PARTITION_BLOCK));
+  /// @note Give the image its full length, as DiskSize promises.
+  if (ok) {
+    UInt8        zero[kDISectorSz] = {};
+    const UInt64 last              = img.disk_sz - kDISectorSz;
 
-  ::IoSeekFile(handle, p_prev);
+    ok = ::IoSeekFile(handle, last) == last &&
+         ::IoWriteFile(handle, (Char*) zero, kDISectorSz) == ::kErrorSuccess;
+  }
 
   ::IoCloseFile(handle);
-
   handle = nullptr;
+
+  if (!ok) return kDIFailureStatus;
 
   return kDISuccessStatus;
 }

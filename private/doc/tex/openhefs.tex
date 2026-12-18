@@ -20,7 +20,7 @@ The High-throughput Extended File System (OpenHeFS) is a custom filesystem tailo
 \hline
 \textbf{Name} & \textbf{Value / Description} \\
 \hline
-\texttt{kOpenHeFSVersion} & 0x0103 \\
+\texttt{kOpenHeFSVersion} & 0x0105 (older versions are reformatted) \\
 \texttt{kOpenHeFSMagic} & "OpenHeFS" (9-byte magic identifier) \\
 \texttt{kOpenHeFSMagicLen} & 9 \\
 \texttt{kOpenHeFSBlockLen} & 512 bytes \\
@@ -30,6 +30,11 @@ The High-throughput Extended File System (OpenHeFS) is a custom filesystem tailo
 \texttt{kOpenHeFSDefaultVolumeName} & "OpenHeFS Volume" \\
 \texttt{kOpenHeFSINDStartOffset} & Offset after boot node \\
 \texttt{kOpenHeFSSearchAllStr} & "*" (wildcard string) \\
+\texttt{kOpenHeFSClusterLen} & 4096 bytes, the data allocation unit \\
+\texttt{kOpenHeFSJournalOffset} & 512, the journal follows the boot node \\
+\texttt{kOpenHeFSJournalCapacity} & 1024 node images per transaction \\
+\texttt{kOpenHeFSJournalMagic} & "HEFSJRNL", marks a committed transaction \\
+\texttt{kOpenHeFSDirFlagContinuation} & 0x80000000, directory continuation node \\
 \hline
 \end{longtable}
 
@@ -90,46 +95,94 @@ The High-throughput Extended File System (OpenHeFS) is a custom filesystem tailo
 \item 0x104: Device
 \end{itemize}
 
+\section{On-Disk Layout}\label{sec:layout}
+Every address stored on disk is a byte offset from the start of the partition. It becomes a sector
+address only when the drive is accessed, so the format works with any sector size. All four node
+kinds (boot, index, directory, journal header) are exactly 512 bytes.
+
+\begin{longtable}{|l|l|}
+\hline
+\textbf{Region} & \textbf{Contents} \\
+\hline
+0 & Boot node \\
+\texttt{kOpenHeFSJournalOffset} & Journal: header, offset table, node images \\
+\texttt{fStartIND}..\texttt{fEndIND} & Directory nodes (1/300 of the partition) \\
+\texttt{fStartIN}..\texttt{fEndIN} & Index nodes (1/400 of the partition) \\
+\texttt{fBitmap}.. & Cluster bitmap, one bit per data cluster, 1 = used \\
+\texttt{fStartBlock}..\texttt{fEndBlock} & Data clusters (cluster aligned) \\
+\hline
+\end{longtable}
+
+Every in-use node carries a CRC32 of itself computed with \texttt{fChecksum} zeroed. A node whose
+\texttt{fHashPath} is 0 is free. Path hashes are FNV-1a, stored big-endian.
+
 \section{Structures}\label{sec:structures}
 
 \subsection{HEFS\_BOOT\_NODE}\label{subsec:hefs_boot_node}
-Acts as the superblock of the filesystem, provides necessary information about the disk and the filesystem itself.
+Acts as the superblock of the filesystem. It must pass its magic, version and checksum checks to be
+mounted; a current-version volume that fails its checksum is reported corrupted, never reformatted.
 
 \begin{itemize}
   \item \texttt{fMagic}, \texttt{fVolName}, \texttt{fVersion}, \texttt{fChecksum}
   \item Sector and disk geometry: \texttt{fSectorCount}, \texttt{fSectorSize}, \texttt{fBadSectors}
   \item Drive info: \texttt{fDiskKind}, \texttt{fEncoding}, \texttt{fDiskStatus}, \texttt{fDiskFlags}, \texttt{fVID}
-  \item Tree layout: \texttt{fStartIND}, \texttt{fEndIND}, \texttt{fINDCount}
-  \item Reserved: \texttt{fStartIN}, \texttt{fEndIN}, \texttt{fStartBlock}, \texttt{fEndBlock}
+  \item Regions: \texttt{fStartIND}, \texttt{fEndIND}, \texttt{fStartIN}, \texttt{fEndIN}, \texttt{fBitmap}, \texttt{fStartBlock}, \texttt{fEndBlock}, \texttt{fJournalLBA}
+  \item Directory tree: \texttt{fRootIND} (tree root offset), \texttt{fINDCount} (directories in the tree)
+  \item Allocation: \texttt{fFreeClusters}, \texttt{fAllocHint} (next-fit search start)
 \end{itemize}
 
 \subsection{HEFS\_INDEX\_NODE}\label{subsec:hefs_index_node}
-Contains file metadata and block layout.
+Contains file metadata and the file's data extent.
 
 \begin{itemize}
-  \item \texttt{fHashPath}, \texttt{fFlags}, \texttt{fKind}, \texttt{fSize}, \texttt{fChecksum}
-  \item \texttt{fSymLink} - if set, \texttt{fHashPath} represents the symlink target
+  \item \texttt{fHashPath} (hash of the file name), \texttt{fFlags}, \texttt{fKind}, \texttt{fSize}, \texttt{fChecksum}
+  \item \texttt{fSymLink}; a symbolic link stores its target as its data
   \item Time: \texttt{fCreated}, \texttt{fAccessed}, \texttt{fModified}, \texttt{fDeleted}
   \item Ownership: \texttt{fUID}, \texttt{fGID}, \texttt{fMode}
-  \item Block data: \texttt{fOffsetSliceLow}, \texttt{fOffsetSliceHigh}
+  \item Extent: \texttt{fOffsetSliceLow}/\texttt{fOffsetSliceHigh} form the offset of one contiguous
+  run of clusters, \(\lceil \max(\texttt{fSize},1) / 4096 \rceil\) clusters long, or 0 when the file has none.
 \end{itemize}
 
 \subsection{HEFS\_INDEX\_NODE\_DIRECTORY}\label{subsec:hefs_index_node_directory}
-Red-black tree based directory node.
+A directory, found by the hash of its full path in a red-black tree keyed by \texttt{fHashPath}.
 
 \begin{itemize}
-  \item \texttt{fHashPath}, \texttt{fFlags}, \texttt{fKind}, \texttt{fEntryCount}, \texttt{fChecksum}
+  \item \texttt{fHashPath}, \texttt{fFlags}, \texttt{fEntryCount} (files in the whole chain), \texttt{fChecksum}
   \item Time and ownership same as inode
-  \item \texttt{fINSlices[kOpenHeFSSliceCount]} for storing child inode links
-\item RB-Tree Fields:
-\begin{itemize}
-  \item \texttt{fColor}: Red or Black
-  \item \texttt{fNext}/\texttt{fPrev}: Sibling pointers
-  \item \texttt{fChild}: Left or right child (implementation-defined)
-  \item \texttt{fParent}: Parent node
+  \item \texttt{fINSlices[16]}: each slot holds one index node offset, 0 when free
+  \item Red-black tree: \texttt{fColor}, \texttt{fPrev} (left child), \texttt{fNext} (right child), \texttt{fParent}
+  \item \texttt{fChild}: next continuation node of this directory, 0 when none
+  \item Hierarchy: \texttt{fParentHash} (0 only for the root), \texttt{fSubdirCount}
 \end{itemize}
 
+A directory with more than 16 files continues in continuation nodes: directory-region nodes with
+\texttt{kOpenHeFSDirFlagContinuation} set and the directory's \texttt{fHashPath}, linked through
+\texttt{fChild}. They are not in the tree and are freed with their directory. A directory can only
+be created under an existing parent, and only removed when it has no files and no subdirectories.
+
+\subsection{HEFS\_JOURNAL\_HEADER}\label{subsec:hefs_journal_header}
+\begin{itemize}
+  \item \texttt{fMagic}: \texttt{kOpenHeFSJournalMagic} while a committed transaction awaits replay
+  \item \texttt{fSequence}, \texttt{fCount} (node images), \texttt{fChecksum} (CRC32 of the offsets and images), \texttt{fHeaderChecksum}
 \end{itemize}
+
+\section{Crash Safety}\label{sec:journal}
+Every metadata operation runs as one transaction. Node writes are staged in memory, then committed:
+\begin{enumerate}
+  \item the node images and their target offsets are written to the journal;
+  \item the journal header is written: this is the commit point;
+  \item the images are written to their real locations;
+  \item the header is cleared.
+\end{enumerate}
+At mount, a header with the magic and valid checksums is replayed, then cleared; anything else is
+ignored. A crash therefore leaves each operation either fully applied or not at all.
+File data is written before the metadata that references it, and a freed extent returns to the
+bitmap only after nothing references it, so it cannot be reused before the commit. Replacing a whole
+file writes the new contents to a new extent; writes inside an existing extent are not atomic.
+
+\section{Allocation}\label{sec:allocation}
+Data is allocated next-fit from the cluster bitmap, starting at \texttt{fAllocHint}. A file that
+outgrows its extent moves to a new one and the old extent is freed in the same transaction.
 
 \section{Timestamp Layout (ATime)}\label{sec:timestamp-layout-(atime)}
 
@@ -160,7 +213,17 @@ Provided by \texttt{Kernel::OpenHeFS::HeFileSystemParser}.
   \item \texttt{CreateINode(drive, flags, dir, name, kind)}
   \item \texttt{DeleteINode(drive, flags, dir, name, kind)}
   \item \texttt{INodeManip(drive, block, size, dir, kind, name, in)}
+  \item \texttt{INodeExists(drive, dir, name, kind)}
+  \item \texttt{FetchINode(drive, dir, name, kind, node, offset)}
+  \item \texttt{ReadINode(drive, node, pos, buf, len)}
+  \item \texttt{WriteINode(drive, offset, pos, data, len)}
+  \item \texttt{ReplaceINode(drive, offset, data, len)} - atomic whole-file replace
+  \item \texttt{Recover(drive)} - replay the journal
 \end{itemize}
+
+The volume checker (\texttt{hefs\_check\_volume}, used by \texttt{chk.hefs}) verifies the boot
+node, the journal, the tree invariants, directory chains and hierarchy, index nodes, and the bitmap
+against the extents in use. \texttt{mkfs.hefs} formats images with the kernel's own code.
 
 Internal helpers:
 \begin{itemize}

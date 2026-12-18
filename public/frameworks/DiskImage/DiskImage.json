@@ -1,23 +1,46 @@
 {
     "compiler_path": "x86_64-w64-mingw32-g++",
     "compiler_std": "c++20",
-    "headers_path": ["../", "./", "../../../private/libSystem", "../../../private", "../../../private/minkernel"],
-    "sources_path": ["src/*.cc"],
+    "headers_path": [
+        "../",
+        "./",
+        "../../../private/libSystem",
+        "../../../private",
+        "../../../private/minkernel"
+    ],
+    "sources_path": [
+        "src/*.cc",
+        "../../../private/minkernel/src/FS/OpenHeFS+FileSystemParser.cpp",
+        "../../../private/minkernel/src/FS/OpenHeFS+Disk.cpp",
+        "../../../private/minkernel/src/FS/OpenHeFS+Tree.cpp",
+        "../../../private/minkernel/src/FS/OpenHeFS+Journal.cpp",
+        "../../../private/minkernel/src/FS/OpenHeFS+Directory.cpp",
+        "../../../private/minkernel/src/FS/OpenHeFS+Alloc.cpp",
+        "../../../private/minkernel/src/FS/OpenHeFS+Check.cpp",
+        "../../../private/minkernel/src/AsciiUtils.cpp",
+        "../../../private/minkernel/src/UtfUtils.cpp",
+        "../../../private/minkernel/src/Crc32.cpp"
+    ],
     "output_name": "./dist/DiskImage.fwrk.dll",
     "compiler_flags": [
-      "-ffreestanding",
-      "-shared",
-      "-fno-rtti",
-      "-fno-exceptions",
-      "-Wl,--subsystem=17",
-      "-L../../../private/libSystem",
-      "-lSystem"
+        "-ffreestanding",
+        "-shared",
+        "-fno-rtti",
+        "-fno-exceptions",
+        "-Wl,--subsystem=17",
+        "-L../../../private/libSystem",
+        "-lSystem"
     ],
     "cpp_macros": [
-      "kDIVersion=0x0100",
-      "kDIVersionHighest=0x0100",
-      "kDIVersionLowest=0x0100",
-      "__NE_AMD64__"
+        "kDIVersion=0x0100",
+        "kDIVersionHighest=0x0100",
+        "kDIVersionLowest=0x0100",
+        "__NE_AMD64__",
+        "__NEKERNEL__",
+        "__NE__",
+        "__FREESTANDING__",
+        "__FSKIT_INCLUDES_OPENHEFS__",
+        "__nekernel_max_cores=8",
+        "'__nekernel_halkit_include_processor=<HALKit/AMD64/Processor.h>'"
     ]
-  }
-  
+}
