@@ -53,7 +53,7 @@
 #endif // !DEPRECATED
 
 #ifndef OFFSET_OF
-#define OFFSET_OF(field) __builtin_offsetof(field)
+#define OFFSET_OF(s, field) __builtin_offsetof(s, field)
 #endif // #ifndef OFFSET_OF
 
 #ifndef ALIGN
