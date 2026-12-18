@@ -15,8 +15,10 @@
 #define kMagMz0 'M'
 #define kMagMz1 'Z'
 
-typedef Ne::Kernel::UInt32 DosWord;
-typedef Ne::Kernel::Long   DosLong;
+/// @note MS-DOS words are 16 bits and e_lfanew is a 32 bit offset: wider types move every field,
+/// and e_lfanew must be read at offset 0x3C.
+typedef Ne::Kernel::UInt16 DosWord;
+typedef Ne::Kernel::Int32  DosLong;
 
 typedef struct _DosHeader {
   Ne::Kernel::UInt8 eMagic[2];
@@ -39,5 +41,13 @@ typedef struct _DosHeader {
   DosWord           eRes2[10];
   DosLong           eLfanew;
 } DosHeader, *DosHeaderPtr;
+
+/// @brief Size of the MS-DOS header, and the offset of e_lfanew inside it.
+#define kDosHeaderSize (0x40U)
+#define kDosLfanewOffset (0x3CU)
+
+static_assert(sizeof(DosHeader) == kDosHeaderSize, "the MS-DOS header is 64 bytes");
+static_assert(__builtin_offsetof(DosHeader, eLfanew) == kDosLfanewOffset,
+              "e_lfanew lives at offset 0x3C");
 
 #endif /* ifndef KERNEL_KIT_MSDOS_H */
