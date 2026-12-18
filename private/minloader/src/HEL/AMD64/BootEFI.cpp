@@ -370,6 +370,15 @@ EFI_EXTERN_C EFI_API Int32 BootloaderMain(EfiHandlePtr image_handle, EfiSystemTa
 
       writer.Write("BootZ: OS detection module failed. Check logs.\r\n");
 
+      /// @note Diagnostics are an optional module: only offer them when one is installed.
+      Boot::BootFileReader reader_osdiag(L"mindiag.exe", image_handle);
+      reader_osdiag.ReadAll(0);
+
+      if (!reader_osdiag.Blob()) {
+        writer.Write("BootZ: No System Diagnostics module installed.\r\n");
+        Boot::Stop();
+      }
+
       EfiInputKey key{};
 
       ST->ConOut->OutputString(ST->ConOut, L"BootZ: Y for System Diagnostics or N to stop...\r\n");
@@ -381,21 +390,12 @@ EFI_EXTERN_C EFI_API Int32 BootloaderMain(EfiHandlePtr image_handle, EfiSystemTa
         if (key.UnicodeChar == 'N') Boot::Stop();
       }
 
-      Boot::BootFileReader reader_osdiag(L"mindiag.exe", image_handle);
-      reader_osdiag.ReadAll(0);
+      Boot::BootThread* osdiag_thread = new Boot::BootThread(reader_osdiag.Blob());
+      osdiag_thread->SetName("OS Diag");
 
-      Boot::BootThread* osdiag_thread = nullptr;
+      ret = osdiag_thread->Start(kHandoverHeader, NO);
 
-      if (reader_osdiag.Blob()) {
-        osdiag_thread = new Boot::BootThread(reader_osdiag.Blob());
-        osdiag_thread->SetName("OS Diag");
-
-        ret = osdiag_thread->Start(kHandoverHeader, NO);
-
-        if (ret != kEfiOk) {
-          Boot::Stop();
-        }
-      } else {
+      if (ret != kEfiOk) {
         Boot::Stop();
       }
     }
