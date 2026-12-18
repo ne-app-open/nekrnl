@@ -48,7 +48,13 @@
   (((sizeof(a) / sizeof(*(a))) / (static_cast<Ne::Kernel::Size>(!(sizeof(a) % sizeof(*(a)))))))
 #endif
 
+#ifndef DEPRECATED
 #define DEPRECATED ATTRIBUTE(deprecated)
+#endif // !DEPRECATED
+
+#ifndef OFFSET_OF
+#define OFFSET_OF(field) __builtin_offsetof(field)
+#endif // #ifndef OFFSET_OF
 
 #ifndef ALIGN
 #define ALIGN(X) __attribute__((aligned(X)))

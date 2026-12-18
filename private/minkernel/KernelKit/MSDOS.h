@@ -47,7 +47,7 @@ typedef struct _DosHeader {
 #define kDosLfanewOffset (0x3CU)
 
 static_assert(sizeof(DosHeader) == kDosHeaderSize, "the MS-DOS header is 64 bytes");
-static_assert(__builtin_offsetof(DosHeader, eLfanew) == kDosLfanewOffset,
+static_assert(OFFSET_OF(DosHeader, eLfanew) == kDosLfanewOffset,
               "e_lfanew lives at offset 0x3C");
 
 #endif /* ifndef KERNEL_KIT_MSDOS_H */
