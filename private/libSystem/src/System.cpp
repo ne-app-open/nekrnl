@@ -7,8 +7,27 @@
 #include <SystemKit/Syscall.h>
 #include <SystemKit/System.h>
 #include <SystemKit/Verify.h>
+#include <cstddef>
 
 using namespace System;
+
+/// C++ RUNTIME SPECIFIC EXPORTS
+
+IMPORT_C void* operator new(size_t i) noexcept
+{
+  if (!i) 
+    ++i;
+
+  /// NOTE: This means that no size limit is warranted.
+  /// TODO: _cpprt_warrant_heap_size link symbol. (AMLALE)
+  return MmCreateHeap(i, 0);
+}
+
+IMPORT_C void operator delete(void* p) noexcept { MmDestroyHeap(p); }
+
+IMPORT_C void operator delete(void* p, unsigned long long) noexcept { ::operator delete(p); }
+
+/// C++ SPECIFIC EXPORTS
 
 IMPORT_C Char* StrFmt(const Char* fmt, ...) {
   if (!fmt || *fmt == 0) return const_cast<Char*>("(null)");
