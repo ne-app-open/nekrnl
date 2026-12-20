@@ -23,7 +23,7 @@ public:
   explicit CFString(const SizeT sz);
   explicit CFString(const Char* str);
 
-  ~CFString();
+  ~CFString() = default;
 
   const char* asBytes() const;
 

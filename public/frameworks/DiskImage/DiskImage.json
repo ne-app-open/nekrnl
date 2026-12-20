@@ -25,6 +25,7 @@
     "compiler_flags": [
         "-ffreestanding",
         "-shared",
+	"-nostdlib",
         "-fno-rtti",
         "-fno-exceptions",
         "-Wl,--subsystem=17",
