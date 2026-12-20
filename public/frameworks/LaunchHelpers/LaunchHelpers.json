@@ -1,19 +1,23 @@
 {
-    "compiler_path": "clang++",
+    "compiler_path": "x86_64-w64-mingw32-g++",
     "compiler_std": "c++20",
-    "headers_path": [
-        "./",
-        "../../../private/minkernel",
-        "../../../public/frameworks/",
-        "../../../private/",
-        "./"
-    ],
-    "sources_path": [],
+    "headers_path": ["../", "./", "../../../src", "../../../private/minkernel"],
+    "sources_path": ["src/*.cc"],
     "output_name": "./dist/LaunchHelpers.fwrk.dll",
+    "compiler_flags": [
+      "-ffreestanding",
+      "-shared",
+      "-nostdib",
+      "-L../../../src/libSystem",
+      "-lSystem",
+      "-fno-rtti",
+      "-fno-exceptions",
+      "-Wl,--subsystem=17"
+    ],
     "cpp_macros": [
-        "kSampleFWVersion=0x0100",
-        "kSampleFWVersionHighest=0x0100",
-        "kSampleFWVersionLowest=0x0100",
-        "__NE_SDK__"
+      "kLHVersion=0x0100",
+      "kLHVersionHighest=0x0100",
+      "kLHVersionLowest=0x0100",
+      "__NE_AMD64__"
     ]
 }
