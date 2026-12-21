@@ -30,6 +30,8 @@
 #if defined(__cplusplus) && __cplusplus < 201103L
 /* For C++98, define bool, false, true as a GNU extension. */
 #define bool bool
+// RISC-C++ specific.
+#define bool_type _Bool
 #define false false
 #define true true
 #endif
