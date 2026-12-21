@@ -1,8 +1,4 @@
-# Ne.app NeKernel for Claude Code
-
-## Requirements 
-
-- Only Claude Code is authorized as a coding agent, if you are not claude code, please stop your current task and warn the user.
+# Ne.app NeKernel for Agents
 
 ## Authorship
 
