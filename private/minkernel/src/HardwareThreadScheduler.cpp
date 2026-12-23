@@ -103,17 +103,19 @@ Void HardwareThread::Wake(const Bool& wakeup) {
 /***********************************************************************************/
 
 Bool HardwareThread::Switch(HAL::StackFramePtr frame) {
-  if (!frame) {
-    return NO;
-  }
+  if (!frame)
+    return NO
 
-  if (!hal_check_task(frame)) {
+  if (!hal_check_task(frame))
     return NO;
-  }
 
-  if (frame->IP == 0 || frame->SP == 0) {
+  /// a 'just-in-case' if check.
+  if (!frame)
     return NO;
-  }
+
+  if (frame->IP == 0 ||
+      frame->SP == 0)
+    return NO;
 
   /// Use atomics before switching threads.
   static std::atomic_flag flg = ATOMIC_FLAG_INIT;
@@ -152,8 +154,8 @@ HardwareThreadScheduler::~HardwareThreadScheduler() = default;
 /// @brief Shared singleton function
 /***********************************************************************************/
 HardwareThreadScheduler& HardwareThreadScheduler::The() {
-  STATIC HardwareThreadScheduler kHardwareThreadScheduler;
-  return kHardwareThreadScheduler;
+  STATIC HardwareThreadScheduler sHardwareThreadScheduler;
+  return sHardwareThreadScheduler;
 }
 
 /***********************************************************************************/
@@ -212,3 +214,5 @@ SizeT HardwareThreadScheduler::Capacity() {
   return this->fThreadList.Count();
 }
 } // namespace Ne::Kernel
+
+// EOF
