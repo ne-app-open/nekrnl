@@ -104,7 +104,7 @@ Void HardwareThread::Wake(const Bool& wakeup) {
 
 Bool HardwareThread::Switch(HAL::StackFramePtr frame) {
   if (!frame)
-    return NO
+    return NO;
 
   if (!hal_check_task(frame))
     return NO;
