@@ -94,3 +94,5 @@ Bool PTEWrapper::NoExecute() {
 }
 
 } // namespace Ne::Kernel
+
+// EOF
