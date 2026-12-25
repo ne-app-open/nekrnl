@@ -39,3 +39,5 @@ IMPORT_C SInt32 launch_startup_fn(Void) {
 
   return kErrorExecutable;
 }
+
+// EOF
