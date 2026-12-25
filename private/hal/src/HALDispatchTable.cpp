@@ -56,10 +56,10 @@ EXTERN_C Ne::Kernel::Void hal_call_enter(Ne::Kernel::UIntPtr rcx_hash, Ne::Kerne
       if (kDispatchCalls[i].fProc) {
         kLocked.clear(std::memory_order_release);
 
-	auto sz = sizeof(arg);
-	(kDispatchCalls[i].fProc)((Ne::Kernel::VoidPtr)rcx_hash, (Ne::Kernel::VoidPtr) arg, &sz);
+        auto sz = sizeof(arg);
+        (kDispatchCalls[i].fProc)((Ne::Kernel::VoidPtr)rcx_hash, (Ne::Kernel::VoidPtr) arg, &sz);
 
-	return;
+        return;
       }
     }
   }
