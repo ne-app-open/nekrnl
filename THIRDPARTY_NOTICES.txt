@@ -1,0 +1,4 @@
+
+THIRD PARTY NOTICES:
+
+Vendored libraries are mentioned there:
