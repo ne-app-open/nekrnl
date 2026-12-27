@@ -73,9 +73,9 @@ namespace {
       return fLoaded;
     }
 
-    DriveTrait* fMnt;
-    UInt64      fBase;
-    UInt64      fBlock{0};
+    DriveTrait* fMnt{};
+    UInt64      fBase{};
+    UInt64      fBlock{};
     Bool        fLoaded{NO};
     Bool        fDirty{NO};
     UInt8       fData[kOpenHeFSBlockLen]{};
