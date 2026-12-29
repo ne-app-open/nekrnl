@@ -18,7 +18,7 @@ using namespace Ne::Kernel;
 /// @brief EFI application subsystem, per the PE specification: a valid PE the kernel refuses.
 #define kTestEfiSubsystem (0xA)
 
-namespace {
+namespace Details {
 
 constexpr SizeT  kBlobCapacity = 1024;
 constexpr UInt32 kLfanew       = 0x80;
@@ -62,7 +62,7 @@ struct TestImage {
   static UInt32 Rd(UInt32 rva) { return kRdRaw + (rva - kRdRva); }
 };
 
-void build_valid(TestImage& img) {
+static void build_valid(TestImage& img) {
   std::memset(img.fBytes, 0, sizeof(img.fBytes));
 
   img.fBytes[0] = kMagMz0;
@@ -117,17 +117,17 @@ void build_valid(TestImage& img) {
   img.fSize = kRdRaw + kRdSize;
 }
 
-Int32 gFailures = 0;
-Int32 gTests    = 0;
+static Int32 sFailuresCases = 0;
+static Int32 sTestsCases    = 0;
 
-void expect(bool cond, const char* test, const char* why) {
-  ++gTests;
+static void expect(bool cond, const char* test, const char* why) {
+  ++sTestsCases;
   if (cond) return;
-  ++gFailures;
+  ++sFailuresCases;
   std::printf("FAIL: %s: %s\n", test, why);
 }
 
-void expect_rejected(const char* test, void (*mutate)(TestImage&)) {
+static void expect_rejected(const char* test, void (*mutate)(TestImage&)) {
   TestImage img;
   build_valid(img);
   mutate(img);
@@ -139,7 +139,7 @@ void expect_rejected(const char* test, void (*mutate)(TestImage&)) {
 }
 
 /// @brief Validates a mutated image, then expects an export lookup to fail.
-void expect_export_missing(const char* test, const Char* name, UInt32 section_idx,
+static void expect_export_missing(const char* test, const Char* name, UInt32 section_idx,
                            void (*mutate)(TestImage&)) {
   TestImage img;
   build_valid(img);
@@ -152,7 +152,7 @@ void expect_export_missing(const char* test, const Char* name, UInt32 section_id
          "export lookup must fail on a malformed export table");
 }
 
-void test_validate() {
+static void test_validate() {
   TestImage img;
   build_valid(img);
 
@@ -193,7 +193,7 @@ void test_validate() {
                   [](TestImage& i) { i.Section(0)->PointerToRawData = 0xFFFFFFF0; });
 }
 
-void test_find_section() {
+static void test_find_section() {
   TestImage img;
   build_valid(img);
   PE_IMAGE out;
@@ -209,7 +209,7 @@ void test_find_section() {
   expect(!ldr_pe_find_section(out, nullptr), "find_section_null", "null name must fail");
 }
 
-void test_find_export() {
+static void test_find_export() {
   TestImage img;
   build_valid(img);
   PE_IMAGE out;
@@ -260,10 +260,11 @@ void test_find_export() {
 } // namespace
 
 int main() {
-  test_validate();
-  test_find_section();
-  test_find_export();
+  Details::test_validate();
+  Details::test_find_section();
+  Details::test_find_export();
 
-  std::printf("%d/%d checks passed\n", gTests - gFailures, gTests);
-  return gFailures == 0 ? 0 : 1;
+  std::printf("%d/%d checks passed\n", Details::sTestsCases - Details::sFailuresCases, 
+       Details::sTestsCases);
+  return Details::sFailuresCases == 0 ? 0 : 1;
 }

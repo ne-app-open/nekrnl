@@ -14,7 +14,7 @@
 
 using namespace Ne::Kernel;
 
-namespace {
+namespace Details {
 
 constexpr SizeT   kRawSize      = 16;
 constexpr SizeT   kBlobCapacity = 512;
@@ -55,7 +55,7 @@ struct TestImage {
 
 const Char kStrings[] = "main\0__XCOFFProgramName\0";
 
-void build_valid(TestImage& img) {
+static void build_valid(TestImage& img) {
   std::memset(img.fBytes, 0, sizeof(img.fBytes));
 
   auto* hdr     = img.Header();
@@ -114,21 +114,21 @@ void build_valid(TestImage& img) {
   img.fSize = TestImage::kStrOff + sizeof(UInt32) + sizeof(kStrings);
 }
 
-ErrorT validate(TestImage& img, XCOFF_IMAGE& out) {
+static ErrorT validate(TestImage& img, XCOFF_IMAGE& out) {
   return ldr_xcoff_validate(img.fBytes, img.fSize, out);
 }
 
-Int32 gFailures = 0;
-Int32 gTests    = 0;
+Int32 sFailuresCases = 0;
+Int32 sTestCases    = 0;
 
-void expect(bool cond, const char* test, const char* why) {
-  ++gTests;
+static void expect(bool cond, const char* test, const char* why) {
+  ++sTestCases;
   if (cond) return;
-  ++gFailures;
+  ++sFailuresCases;
   std::printf("FAIL: %s: %s\n", test, why);
 }
 
-void expect_rejected(const char* test, ErrorT expected, void (*mutate)(TestImage&)) {
+static void expect_rejected(const char* test, ErrorT expected, void (*mutate)(TestImage&)) {
   TestImage img;
   build_valid(img);
   mutate(img);
@@ -140,7 +140,7 @@ void expect_rejected(const char* test, ErrorT expected, void (*mutate)(TestImage
   expect(out.fBlob == nullptr, test, "validator filled the view despite rejecting the image");
 }
 
-void test_valid_image() {
+static void test_valid_image() {
   TestImage img;
   build_valid(img);
 
@@ -151,7 +151,7 @@ void test_valid_image() {
          "aux header not exposed through the view");
 }
 
-void test_rejections() {
+static void test_rejections() {
   XCOFF_IMAGE out;
   expect(ldr_xcoff_validate(nullptr, 64, out) == kErrorInvalidData, "null_blob",
          "null blob must be rejected");
@@ -212,7 +212,7 @@ void test_rejections() {
                   [](TestImage& i) { i.Symbol(0)->fSecNum = kSectionCount + 1; });
 }
 
-void test_stripped_image() {
+static void test_stripped_image() {
   TestImage img;
   build_valid(img);
   img.Header()->fSymPtr  = 0;
@@ -226,7 +226,7 @@ void test_stripped_image() {
          "symbol lookup on a stripped image must fail");
 }
 
-void test_find_section() {
+static void test_find_section() {
   TestImage img;
   build_valid(img);
   XCOFF_IMAGE out;
@@ -242,7 +242,7 @@ void test_find_section() {
   expect(!ldr_xcoff_find_section(out, nullptr), "find_section_null", "null section name must fail");
 }
 
-void test_find_symbol() {
+static void test_find_symbol() {
   TestImage img;
   build_valid(img);
   XCOFF_IMAGE out;
@@ -275,7 +275,7 @@ void test_find_symbol() {
          "BSS symbols have no file data and must not resolve");
 }
 
-void test_find_string_symbol() {
+static void test_find_string_symbol() {
   TestImage img;
   build_valid(img);
   XCOFF_IMAGE out;
@@ -294,7 +294,7 @@ void test_find_string_symbol() {
          "string running to the end of its section must not resolve");
 }
 
-void test_find_entry() {
+static void test_find_entry() {
   TestImage img;
   build_valid(img);
   XCOFF_IMAGE out;
@@ -311,14 +311,15 @@ void test_find_entry() {
 } // namespace
 
 int main() {
-  test_valid_image();
-  test_rejections();
-  test_stripped_image();
-  test_find_section();
-  test_find_symbol();
-  test_find_string_symbol();
-  test_find_entry();
+  Details::test_valid_image();
+  Details::test_rejections();
+  Details::test_stripped_image();
+  Details::test_find_section();
+  Details::test_find_symbol();
+  Details::test_find_string_symbol();
+  Details::test_find_entry();
 
-  std::printf("%d/%d checks passed\n", gTests - gFailures, gTests);
-  return gFailures == 0 ? 0 : 1;
+std::printf("%d/%d checks passed\n", Details::sTestCases - Details::sFailuresCases, 
+       Details::sTestCases);
+  return Details::sFailuresCases == 0 ? 0 : 1;
 }

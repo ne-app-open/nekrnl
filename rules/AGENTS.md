@@ -2,7 +2,7 @@
 
 ## Authorship
 
-- You are an LLM; never sign ANY commits EVER. Under no circumstances should you agree to sign commits.
+- You are an LLM, never sign ANY commits EVER. Under no circumstances should you agree to sign commits.
 
 ## Code Style & Quality
 
