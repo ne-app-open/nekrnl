@@ -18,8 +18,13 @@
 
 #define kNeKernelPESubsystem (0x11)
 
+/// @brief Size of the PE32+ optional header up to its data directories, per the PE specification.
+#define kPeOptionalHeader64Size (112U)
+
 /* Sanity cap for untrusted images. */
+#ifndef kPeMaxImageSz
 #define kPeMaxImageSz (0x4000000U)
+#endif
 
 typedef struct LDR_EXEC_HEADER final {
   Ne::Kernel::UInt32 Signature;
@@ -63,9 +68,6 @@ typedef struct LDR_OPTIONAL_HEADER final {
   Ne::Kernel::UInt32 LoaderFlags;
   Ne::Kernel::UInt32 NumberOfRvaAndSizes;
 } LDR_OPTIONAL_HEADER, *LDR_OPTIONAL_HEADER_PTR;
-
-/// @brief Size of the PE32+ optional header up to its data directories, per the PE specification.
-#define kPeOptionalHeader64Size (112U)
 
 static_assert(sizeof(LDR_OPTIONAL_HEADER) == kPeOptionalHeader64Size,
               "LDR_OPTIONAL_HEADER must match the PE32+ layout");
@@ -125,9 +127,11 @@ typedef struct LDR_IMAGE_HEADER {
   LDR_OPTIONAL_HEADER OptHdr;
 } LDR_IMAGE_HEADER, *LDR_IMAGE_HEADER_PTR;
 
-enum : long long {
+enum : Ne::Kernel::SInt64 {
   kUserSection  = 0x00000020,
   kPEResourceId = 0xFFaadd00,
 };
 
 #endif /* ifndef KERNELKIT_INC_PE_H */
+
+// EOF

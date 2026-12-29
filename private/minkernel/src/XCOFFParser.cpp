@@ -8,8 +8,6 @@
 
 /// @file XCOFFParser.cpp
 /// @brief Bounds-checked parsing of in-memory XCOFF64 images.
-/// @note Every offset read from the image is treated as hostile: ranges are checked with
-/// subtraction against the blob size so that crafted offsets cannot wrap around.
 
 namespace Ne::Kernel {
 

@@ -13,7 +13,6 @@
 
 /// @file XCOFFCodeMgr.cpp
 /// @brief XCOFF64 backend for the Code Manager.
-/// @note Validation lives in XCOFFParser.cpp; this file only binds it to FileMgr and the scheduler.
 
 #define kXCOFFNameSymbol "__XCOFFProgramName"
 #define kXCOFFBlobFork "__NEXCOFFBlob"

@@ -9,9 +9,6 @@
 
 /// @file PE32Parser.cpp
 /// @brief Bounds-checked parsing of in-memory PE32+ images.
-/// @note Every offset read from the image is treated as hostile: ranges are checked with
-/// subtraction against the blob size so that crafted offsets cannot wrap around. Table entries
-/// are copied out rather than dereferenced, since RVAs carry no alignment guarantee.
 
 namespace Ne::Kernel {
 
@@ -239,3 +236,5 @@ ErrorOr<VoidPtr> ldr_pe_find_export(const PE_IMAGE& image, const Char* name,
 }
 
 } // namespace Ne::Kernel
+
+// EOF

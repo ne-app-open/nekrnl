@@ -10,7 +10,7 @@
 #include <NeKit/Config.h>
 
 namespace Ne::Kernel {
-enum : int {
+enum : Int32 {
   kLockInvalid  = 0,
   kLockDone     = 200,
   kLockTimedOut = 300,
@@ -52,8 +52,10 @@ public:
   Bool HasTimedOut() { return fLockStatus[kLockTimedOut] != kLockTimedOut; }
 
 private:
-  Atom<UInt> fLockStatus;
+  Atom<UInt32> fLockStatus;
 };
 } // namespace Ne::Kernel
 
 #endif
+
+// EOF

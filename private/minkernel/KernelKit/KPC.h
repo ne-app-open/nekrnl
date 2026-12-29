@@ -72,6 +72,7 @@ inline constexpr KPCError kErrorAccessDenied       = 69;
 inline constexpr KPCError kErrorUnavailable        = 70;
 inline constexpr KPCError kErrorIPCTimeOut         = 71;
 inline constexpr KPCError kErrorNetTimeOut         = 71;
+
 /// Generic errors.
 inline constexpr KPCError kErrorUnimplemented = -1;
 

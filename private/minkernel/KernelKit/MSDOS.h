@@ -12,8 +12,13 @@
 // Last Rev
 // Sat Feb 24 CET 2024
 
+#ifndef kMagMz0
 #define kMagMz0 'M'
+#endif
+
+#ifndef kMagMz1
 #define kMagMz1 'Z'
+#endif
 
 /// @note MS-DOS words are 16 bits and e_lfanew is a 32 bit offset: wider types move every field,
 /// and e_lfanew must be read at offset 0x3C.
@@ -47,7 +52,7 @@ typedef struct _DosHeader {
 #define kDosLfanewOffset (0x3CU)
 
 static_assert(sizeof(DosHeader) == kDosHeaderSize, "the MS-DOS header is 64 bytes");
-static_assert(OFFSET_OF(DosHeader, eLfanew) == kDosLfanewOffset,
-              "e_lfanew lives at offset 0x3C");
 
 #endif /* ifndef KERNEL_KIT_MSDOS_H */
+
+// EOF

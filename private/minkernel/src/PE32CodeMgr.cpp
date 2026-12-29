@@ -378,3 +378,5 @@ ProcessID rtl_kernel_user_process(PE32Loader&                        exec,
 }
 
 } // namespace Ne::Kernel
+
+// EOF
