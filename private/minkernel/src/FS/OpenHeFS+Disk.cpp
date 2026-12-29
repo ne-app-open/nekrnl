@@ -15,8 +15,6 @@
 
 /// @file OpenHeFS+Disk.cpp
 /// @brief OpenHeFS byte-offset I/O and node (de)serialization.
-/// @note Drives move whole sectors, while OpenHeFS addresses bytes; hefs_io bridges the two by
-/// reading the covering sectors into a bounce buffer, and writing them back for writes.
 
 namespace Ne::Kernel::Detail {
 

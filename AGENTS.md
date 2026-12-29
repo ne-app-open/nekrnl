@@ -1,1 +1,1 @@
-@rules/CLAUDE.md
+@rules/AGENTS.md

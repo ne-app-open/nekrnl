@@ -18,69 +18,67 @@
 
 namespace Ne::Kernel::Detail {
 
-namespace {
-  UInt64 hefs_cluster_count(const HEFS_BOOT_NODE& boot) {
-    return boot.fEndBlock > boot.fStartBlock
-               ? (boot.fEndBlock - boot.fStartBlock) / kOpenHeFSClusterLen
-               : 0;
+UInt64 hefs_cluster_count(const HEFS_BOOT_NODE& boot) {
+  return boot.fEndBlock > boot.fStartBlock
+             ? (boot.fEndBlock - boot.fStartBlock) / kOpenHeFSClusterLen
+             : 0;
+}
+
+/// @brief One cached bitmap block; written back when another block is needed or on Flush.
+class BitmapCursor final {
+public:
+  BitmapCursor(DriveTrait* mnt, const HEFS_BOOT_NODE& boot) : fMnt(mnt), fBase(boot.fBitmap) {}
+
+  NE_COPY_DELETE(BitmapCursor)
+
+  /// @return 1 when used, 0 when free, -1 on I/O failure.
+  Int32 Get(UInt64 cluster) {
+    if (!this->Load(cluster / kOpenHeFSBitsPerBitmapBlock)) return -1;
+
+    const UInt64 bit = cluster % kOpenHeFSBitsPerBitmapBlock;
+    return (fData[bit / 8] >> (bit % 8)) & 1;
   }
 
-  /// @brief One cached bitmap block; written back when another block is needed or on Flush.
-  class BitmapCursor final {
-  public:
-    BitmapCursor(DriveTrait* mnt, const HEFS_BOOT_NODE& boot) : fMnt(mnt), fBase(boot.fBitmap) {}
+  Bool Set(UInt64 cluster, Bool used) {
+    if (!this->Load(cluster / kOpenHeFSBitsPerBitmapBlock)) return NO;
 
-    NE_COPY_DELETE(BitmapCursor)
+    const UInt64 bit  = cluster % kOpenHeFSBitsPerBitmapBlock;
+    const UInt8  mask = static_cast<UInt8>(1U << (bit % 8));
 
-    /// @return 1 when used, 0 when free, -1 on I/O failure.
-    Int32 Get(UInt64 cluster) {
-      if (!this->Load(cluster / kOpenHeFSBitsPerBitmapBlock)) return -1;
+    if (used)
+      fData[bit / 8] |= mask;
+    else
+      fData[bit / 8] &= static_cast<UInt8>(~mask);
 
-      const UInt64 bit = cluster % kOpenHeFSBitsPerBitmapBlock;
-      return (fData[bit / 8] >> (bit % 8)) & 1;
-    }
+    fDirty = YES;
+    return YES;
+  }
 
-    Bool Set(UInt64 cluster, Bool used) {
-      if (!this->Load(cluster / kOpenHeFSBitsPerBitmapBlock)) return NO;
+  Bool Flush() {
+    if (!fDirty) return YES;
 
-      const UInt64 bit  = cluster % kOpenHeFSBitsPerBitmapBlock;
-      const UInt8  mask = static_cast<UInt8>(1U << (bit % 8));
+    fDirty = NO;
+    return hefs_write_block(fMnt, fBase + fBlock * kOpenHeFSBlockLen, fData);
+  }
 
-      if (used)
-        fData[bit / 8] |= mask;
-      else
-        fData[bit / 8] &= static_cast<UInt8>(~mask);
+private:
+  Bool Load(UInt64 block) {
+    if (fLoaded && block == fBlock) return YES;
+    if (!this->Flush()) return NO;
 
-      fDirty = YES;
-      return YES;
-    }
+    fLoaded = hefs_read(fMnt, fBase + block * kOpenHeFSBlockLen, fData, kOpenHeFSBlockLen);
+    fBlock  = block;
 
-    Bool Flush() {
-      if (!fDirty) return YES;
+    return fLoaded;
+  }
 
-      fDirty = NO;
-      return hefs_write_block(fMnt, fBase + fBlock * kOpenHeFSBlockLen, fData);
-    }
-
-  private:
-    Bool Load(UInt64 block) {
-      if (fLoaded && block == fBlock) return YES;
-      if (!this->Flush()) return NO;
-
-      fLoaded = hefs_read(fMnt, fBase + block * kOpenHeFSBlockLen, fData, kOpenHeFSBlockLen);
-      fBlock  = block;
-
-      return fLoaded;
-    }
-
-    DriveTrait* fMnt{};
-    UInt64      fBase{};
-    UInt64      fBlock{};
-    Bool        fLoaded{NO};
-    Bool        fDirty{NO};
-    UInt8       fData[kOpenHeFSBlockLen]{};
-  };
-} // namespace
+  DriveTrait* fMnt{};
+  UInt64      fBase{};
+  UInt64      fBlock{};
+  Bool        fLoaded{NO};
+  Bool        fDirty{NO};
+  UInt8       fData[kOpenHeFSBlockLen]{};
+};
 
 UInt64 hefs_extent_len(UInt64 size) {
   const UInt64 bytes = size > 0 ? size : 1;

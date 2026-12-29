@@ -12,9 +12,6 @@
 
 /// @file OpenHeFS+Directory.cpp
 /// @brief Directory entry chains and the parent/child relation between directories.
-/// @note A directory's entries live in its tree node's fINSlices, then in continuation nodes
-/// linked through fChild. Continuations sit in the directory region, carry the directory's
-/// fHashPath and kOpenHeFSDirFlagContinuation, and are never in the red-black tree.
 
 namespace Ne::Kernel::Detail {
 

@@ -12,8 +12,6 @@
 #include "OpenHeFS+Detail.h"
 
 /// @brief OpenHeFS File System Manager.
-/// @note NodePtrs handed out here are HEFS_OPEN_NODEs (see OpenHeFS.h). OpenHeFS has no forks, so
-/// the name argument of the named Read/Write overloads is ignored when a node is given.
 
 namespace Ne::Kernel {
 
@@ -389,3 +387,5 @@ _Output HeFileSystemParser* HeFileSystemMgr::GetParser() {
 
 #endif // ifdef __FSKIT_INCLUDES_OPENHEFS__
 #endif // ifndef __NE_MINIMAL_OS__
+
+// EOF

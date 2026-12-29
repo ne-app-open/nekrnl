@@ -18,12 +18,6 @@
 
 /// @file OpenHeFS+FileSystemParser.cpp
 /// @brief OpenHeFS format, directory, index node and file data operations.
-/// @note Layout (partition-relative byte offsets, see OpenHeFS.h):
-/// [boot node][journal][directory slots: fStartIND..fEndIND][index node slots: fStartIN..fEndIN]
-/// [cluster bitmap: fBitmap..][data clusters: fStartBlock..fEndBlock].
-/// Directories are found through the red-black tree (OpenHeFS+Tree.cpp); index nodes through their
-/// directory's fINSlices (and continuation nodes). A file's data is one contiguous extent of
-/// clusters; growing past it relocates the file to a new extent and frees the old one.
 
 #ifndef kOpenHeFSActiveEncoding
 #define kOpenHeFSActiveEncoding kOpenHeFSEncodingFlagsUTF8

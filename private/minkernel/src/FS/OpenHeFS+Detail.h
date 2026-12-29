@@ -124,3 +124,5 @@ Bool hefs_ind_remove(DriveTrait* mnt, HEFS_BOOT_NODE& boot, UInt64 offset);
 } // namespace Ne::Kernel::Detail
 
 #endif // ifndef FS_OpenHeFS_DETAIL_H
+
+// EOF
