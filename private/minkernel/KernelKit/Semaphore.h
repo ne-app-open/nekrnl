@@ -27,6 +27,9 @@ namespace Ne::Kernel {
 /// @brief Semaphore structure used for synchronization.
 using SemaphoreArr = UInt64[kSemaphoreCount];
 
+/// @brief SemaphoreArr reference alias.
+using SemaphoreArrRef = SemaphoreArr&;
+
 /// @brief Checks if the semaphore is valid.
 inline Bool rtl_sem_is_valid(const SemaphoreArr& sem, const UInt64& owner = 0) {
   // if (!sem) return false;
@@ -124,3 +127,5 @@ inline Bool rtl_sem_wait(SemaphoreArr& sem, const UInt64& owner, const UInt64& t
 } // namespace Ne::Kernel
 
 #endif // !KERNELKIT_SEMAPHORE_H
+
+// EOF
